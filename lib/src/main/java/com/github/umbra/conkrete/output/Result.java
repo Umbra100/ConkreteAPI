@@ -31,7 +31,8 @@ public class Result {
     /**
      * Creates a new result instance that assumes the operation failed. This constructor adds the exception
      * to the instance and indicates the result as failed.
-     * @param error If this is set to null, the exception will not be added. But the status will still be set to failed.
+     * @param error Error to describe why the operation failed. If this is set to null, the exception will not be added. 
+     *              But the status will still be set to failed.
      */
     public Result(@Nullable Exception error) {
         setProperties(false, error);
