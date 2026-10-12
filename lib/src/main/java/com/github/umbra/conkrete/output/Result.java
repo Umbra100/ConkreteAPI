@@ -58,6 +58,14 @@ public class Result {
     }
 
     /**
+     * A getter that indicates the status of the result object. True means the result failed or the operation failed.
+     * And false indicates the result succeeded or the operation was successful.
+     */
+    public boolean failed(){
+        return !success;
+    }
+
+    /**
      * A getter that returns the status of the result instance that indicates whether or not the related operation was a success or not.
      */
     public Status status(){

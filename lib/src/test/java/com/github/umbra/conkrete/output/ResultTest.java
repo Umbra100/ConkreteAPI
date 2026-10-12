@@ -63,6 +63,20 @@ class ResultTest {
     }
 
     @Test
+    void failedGetterReturnsFalseForSucceededResult() {
+        Result result = new Result(Result.Status.SUCCEEDED);
+
+        assertEquals(false, result.failed());
+    }
+
+    @Test
+    void failedGetterReturnsTrueForFailedResult() {
+        Result result = new Result(new IllegalStateException("operation failed"));
+
+        assertEquals(true, result.failed());
+    }
+
+    @Test
     void statusGetterReturnsSucceededEnumForSuccessfulResult() {
         Result result = new Result(Result.Status.SUCCEEDED);
 
