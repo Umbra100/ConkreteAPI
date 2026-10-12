@@ -31,7 +31,7 @@ public class Result {
     /**
      * Creates a new result instance that assumes the operation failed. This constructor adds the exception
      * to the instance and indicates the result as failed.
-     * @param error If this is set to null, the exception will not be added.
+     * @param error If this is set to null, the exception will not be added. But the status will still be set to failed.
      */
     public Result(@Nullable Exception error) {
         setProperties(false, error);
@@ -45,6 +45,40 @@ public class Result {
     private void setProperties(boolean success, @Nullable Exception error) {
         this.success = success;
         this.error = error;
+    }
+
+
+    /**
+     * A getter that indicates the status of the result object. True means the result succeeded or the operation was a success.
+     * And false indicates the result failed or the operation failed.
+     */
+    public boolean success(){
+        return success;
+    }
+
+    /**
+     * A getter that returns the status of the result instance that indicates whether or not the related operation was a success or not.
+     */
+    public Status status(){
+        return success 
+            ? Status.SUCCEEDED
+            : Status.FAILED;
+    }
+
+    /**
+     * A getter for the exception that this result instance has stored. This will return null if the result succeeded, or if the 
+     * creator of the result instance purposely created a failed result with no exception.
+     */
+    public @Nullable Exception error(){
+        return error;
+    }
+
+    /**
+     * Gets whether or not an exception was provided for this result. Note that this <b> does not </b> mean that the result failed
+     * or succeeded. <b> All it returns is whether or not the exception instance stored is null. </b>
+     */
+    public boolean containsException(){
+        return error != null;
     }
 
 
@@ -114,7 +148,7 @@ public class Result {
      * This paramaterless factory method assumes that the operation was a success and is equivilent to the constructor  {@code new Result(Status.SUCCEEDED)}
      * @return A result instance with a success status.
      */
-    public static Result success(){
+    public static Result createSuccess(){
         return new Result(Status.SUCCEEDED);
     }
 
@@ -124,7 +158,7 @@ public class Result {
      * {@code new Result(Status.FAILED)}
      * @return A result instance with a failed status and no exception stored.
      */
-    public static Result failed(){
+    public static Result createFailed(){
         return new Result(Status.FAILED);
     }
 
@@ -133,7 +167,7 @@ public class Result {
      * This factory method assumes that the operation failed and is equivilent to the constructor  {@code new Result(Status.FAILED, error)}
      * @return A result instance with a failed status and the exception stored in it.
      */
-    public static Result failed(Exception error){
+    public static Result createFailed(Exception error){
         return new Result(error);
     }
 
