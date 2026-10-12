@@ -1,10 +1,8 @@
 package com.github.umbra.conkrete.output;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 /** 
@@ -12,11 +10,12 @@ import org.jspecify.annotations.Nullable;
  * It's only purpose is to tell you whether or not it was successful, and if not why. This is the standard feedback technique used throughout the library
  * API. It's used to replace traditional try-catch statements for something more readable and easier to parse.
  */
+@org.jspecify.annotations.NullMarked
 public class Result {
     /** Holds whether or not the operation was a success */
     protected boolean success;
-    /** Holds the error messages that were passed to the result object */
-    protected @Nullable ArrayList<Exception> errors;
+    /** Holds the error message that was passed to the result object */
+    protected @Nullable Exception error;
 
     /**
      * Creates a new result instance with the indicated status for the operation. This constructor does not add any exceptions
@@ -24,9 +23,9 @@ public class Result {
      * @param status Status indicating whether the operation was a success or failed.
      * @throws NullPointerException If status is null, this exception will be thrown
      */
-    public Result(@NonNull Status status) throws NullPointerException {
+    public Result(Status status) throws NullPointerException {
         Objects.requireNonNull(status, "Result status can not be inputted as null");
-        setProperties(status == Status.SUCCEEDED, errors);
+        setProperties(status == Status.SUCCEEDED, null);
     }
 
     /**
@@ -35,16 +34,7 @@ public class Result {
      * @param error If this is set to null, the exception will not be added.
      */
     public Result(@Nullable Exception error) {
-        setProperties(false, error != null ? List.of(error) : null);
-    }
-
-    /**
-     * Creates a new result instance that assumes the operation failed. This constructor adds the exceptions
-     * to the instance and indicates the result as failed.
-     * @param error If this is set to null, no exceptions will be added.
-     */
-    public Result(@Nullable List<Exception> errors){
-        setProperties(false, errors);
+        setProperties(false, error);
     }
 
 
@@ -52,44 +42,36 @@ public class Result {
      * A helper method that initializes the result object's internal values. Used inside the constructors. It was made so that I didn't have
      * to repeat code inside the overloaded constructors.
      */
-    @SuppressWarnings("null")
-    private void setProperties(boolean success, @Nullable List<Exception> errors){
+    private void setProperties(boolean success, @Nullable Exception error) {
         this.success = success;
-        
-        if (errors == null || errors.size() == 0) return;
-
-        this.errors = new ArrayList<Exception>();
-        for (Exception err : errors)
-            this.errors.add(err);
+        this.error = error;
     }
 
 
     /**
-     * A simple function that throws an exception if the result object fails or contains any other exceptions. 
+     * A simple function that throws an exception if the result object fails or contains an exception. 
      * An alias of {@link #require()}. Does the exact same this as that method, it's just a more specific naming scheme if you prefer to use it.
      * @return The same result object that this method was called on. Instance is unchanged from the operation.
      * @throws ResultRequiredException
      * @see #require()
      * @see #requireAll(List) Result.requireAll(List)
      */
-    public Result throwErrors() throws ResultRequiredException { return require(); }
+    public Result throwError() throws ResultRequiredException { return require(); }
 
     /**
-     * A simple function that throws an exception if the result object fails or contains any other exceptions. Basically this method is a good way to say "If this operation fails, 
+     * A simple function that throws an exception if the result object fails or contains an exception. Basically this method is a good way to say "If this operation fails, 
      * I don't want to continue". You can also catch the exception like normal if you have a special protocol for handling errors. If you want to require success on multiple result
      * objects, check the static method inside {@link Result}
      * @return The same result object that this method was called on. Instance is unchanged from the operation.
-     * @throws ResultRequiredException The exception will contain the exceptions of the failed result.
-     * @see #throwErrors()
+     * @throws ResultRequiredException The exception will contain the exception of the failed result.
+     * @see #throwError()
      * @see #requireAll(List) Result.requireAll(List)
      */
-    @SuppressWarnings("null")
     public Result require() throws ResultRequiredException {
         if (success) return this;
 
-        ResultRequiredException parent = new ResultRequiredException("A Result instance was required to be successful, but wasn't. Exceptions inside the result are listed below if any.");
-        for (Exception child : errors)
-            parent.addSuppressed(child);
+        ResultRequiredException parent = new ResultRequiredException("A Result instance was required to be successful, but wasn't. Exceptions inside the result are listed below (if any).");
+        if (error != null) parent.addSuppressed(error);
 
         throw parent;
     }
@@ -100,16 +82,16 @@ public class Result {
      * An alias method for {@code requireAll(List<Result> results)}. The only difference between the two is the naming. Whichever naming is more readable to you, use it.
      * Throws an exception if any of the results failed or contain any errors messages.
      * @param results List of result objects to check over
-     * @throws ResultRequiredException The exception will contain the exceptions of the first result it encounters that failed.
+     * @throws ResultRequiredException The exception will contain the exception of the first result it encounters that failed.
      * @see #requireAll(List)
      */
     public static void throwAnyErrors(List<Result> results) throws ResultRequiredException { requireAll(results); }
     /**
-     * Throws an exception if any of the results failed or contain any errors messages. Basically this method is a good way to say "If any of these operations fail, 
+     * Throws an exception if any of the results failed or contain an exception. Basically this method is a good way to say "If any of these operations fail, 
      * I don't want to continue". You can also catch the exception like normal if you have a special protocol for handling errors. Internally this method simply iterates
      * over the list of results and calls {@link #require()} on each of them.
      * @param results List of result objects to check over
-     * @throws ResultRequiredException The exception will contain the exceptions of the first result it encounters that failed.
+     * @throws ResultRequiredException This exception will contain the exception of the first result it encounters that failed.
      * @see #throwAnyErrors(List)
      */
     public static void requireAll(List<Result> results) throws ResultRequiredException {
@@ -140,7 +122,7 @@ public class Result {
      * A factory method used to create new Result instances. If you prefer the syntax of factory methods over constructors, you can use these.
      * This paramaterless factory method assumes that the operation failed and didn't have any exceptions. It's equivilent to the constructor  
      * {@code new Result(Status.FAILED)}
-     * @return A result instance with a failed status and no exceptions stored.
+     * @return A result instance with a failed status and no exception stored.
      */
     public static Result failed(){
         return new Result(Status.FAILED);
@@ -153,15 +135,6 @@ public class Result {
      */
     public static Result failed(Exception error){
         return new Result(error);
-    }
-
-    /**
-     * A factory method used to create new Result instances. If you prefer the syntax of factory methods over constructors, you can use these.
-     * This factory method assumes that the operation failed and is equivilent to the constructor  {@code new Result(Status.FAILED, listOfErrors)}
-     * @return A result instance with a failed status and the provided exceptions stored in it.
-     */
-    public static Result failed(List<Exception> errors){
-        return new Result(errors);
     }
 
 
