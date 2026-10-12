@@ -3,6 +3,7 @@ package com.github.umbra.conkrete.output;
 import java.util.List;
 import java.util.Objects;
 
+import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 /** 
@@ -128,7 +129,7 @@ public class Result {
      * @throws ResultRequiredException The exception will contain the exception of the first result it encounters that failed.
      * @see #requireAll(List)
      */
-    public static void throwAnyErrors(List<Result> results) throws ResultRequiredException { requireAll(results); }
+    public static void throwAnyErrors(List<@NonNull ? extends Result> results) throws ResultRequiredException { requireAll(results); }
     /**
      * Throws an exception if any of the results failed or contain an exception. Basically this method is a good way to say "If any of these operations fail, 
      * I don't want to continue". You can also catch the exception like normal if you have a special protocol for handling errors. Internally this method simply iterates
@@ -137,7 +138,7 @@ public class Result {
      * @throws ResultRequiredException This exception will contain the exception of the first result it encounters that failed.
      * @see #throwAnyErrors(List)
      */
-    public static void requireAll(List<Result> results) throws ResultRequiredException {
+    public static void requireAll(List<@NonNull ? extends Result> results) throws ResultRequiredException {
         int index = 0;
         for (Result result : results) try {
             result.require();
