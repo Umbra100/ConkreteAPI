@@ -1,7 +1,6 @@
 package com.github.umbra.conkrete.output;
 
 import java.util.Collection;
-import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
 
@@ -127,12 +126,12 @@ public class DataResult<T> extends Result {
      * the returned data to make sure it's all valid and meets your requirements. This method only works for result instances that all
      * store the same type or sub-type of data. <br/><br/>
      * 
-     * Under the hook, all this method does is call {@link #check(Function)} for every list item. It does not throw any exceptions when
+     * Under the hook, all this method does is call {@link #check(Function)} for every collection item. It does not throw any exceptions when
      * it fails a check. A failure is simply stored in that specific result instance. To assert that you want to throw an exception
-     * when one fails. Simple call {@link #requireAll(List) Result.requireAll(List)} after using this method. Here is an example:
+     * when one fails. Simple call {@link #requireAll(Collection) Result.requireAll(Collection)} after using this method. Here is an example:
      * 
      * <pre>{@code
-     * List<DataResult<String>> greetings = getGrettings();
+     * Collection<DataResult<String>> greetings = getGreetings();
      * 
      * DataResult.checkAll(greetings, s -> s.contains("Hello")); // Check that all greetings contain "Hello"
      * DataResult.checkAll(greetings, s -> s.contains("World")); // Check that all greetings contain "World"
@@ -140,7 +139,7 @@ public class DataResult<T> extends Result {
      * }</pre>
      * 
      * @param <E> Type of the data that's being stored in the result instances and that needs to be checked.
-     * @param results List of result instances to check with the same checker.
+     * @param results Collection of result instances to check with the same checker.
      * @param checker Handler that's called on every result instance to check it.
      * @see #check(Function)
      */

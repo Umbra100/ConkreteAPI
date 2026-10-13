@@ -1,6 +1,6 @@
 package com.github.umbra.conkrete.output;
 
-import java.util.List;
+import java.util.Collection;
 import java.util.Objects;
 
 import org.jspecify.annotations.NonNull;
@@ -98,7 +98,7 @@ public class Result {
      * @return The same result object that this method was called on. Instance is unchanged from the operation.
      * @throws ResultRequiredException
      * @see #require()
-     * @see #requireAll(List) Result.requireAll(List)
+     * @see #requireAll(Collection) Result.requireAll(Collection)
      */
     public Result throwError() throws ResultRequiredException { return require(); }
 
@@ -109,7 +109,7 @@ public class Result {
      * @return The same result object that this method was called on. Instance is unchanged from the operation.
      * @throws ResultRequiredException The exception will contain the exception of the failed result.
      * @see #throwError()
-     * @see #requireAll(List) Result.requireAll(List)
+     * @see #requireAll(Collection) Result.requireAll(Collection)
      */
     public Result require() throws ResultRequiredException {
         if (success) return this;
@@ -123,22 +123,22 @@ public class Result {
 
 
     /**
-     * An alias method for {@code requireAll(List<Result> results)}. The only difference between the two is the naming. Whichever naming is more readable to you, use it.
+     * An alias method for {@code requireAll(Collection<Result> results)}. The only difference between the two is the naming. Whichever naming is more readable to you, use it.
      * Throws an exception if any of the results failed or contain any errors messages.
-     * @param results List of result objects to check over
+     * @param results Collection of result objects to check over
      * @throws ResultRequiredException The exception will contain the exception of the first result it encounters that failed.
-     * @see #requireAll(List)
+     * @see #requireAll(Collection)
      */
-    public static void throwAnyErrors(List<@NonNull ? extends Result> results) throws ResultRequiredException { requireAll(results); }
+    public static void throwAnyErrors(Collection<@NonNull ? extends Result> results) throws ResultRequiredException { requireAll(results); }
     /**
      * Throws an exception if any of the results failed or contain an exception. Basically this method is a good way to say "If any of these operations fail, 
      * I don't want to continue". You can also catch the exception like normal if you have a special protocol for handling errors. Internally this method simply iterates
-     * over the list of results and calls {@link #require()} on each of them.
-     * @param results List of result objects to check over
+     * over the collection of results and calls {@link #require()} on each of them.
+     * @param results Collection of result objects to check over
      * @throws ResultRequiredException This exception will contain the exception of the first result it encounters that failed.
-     * @see #throwAnyErrors(List)
+     * @see #throwAnyErrors(Collection)
      */
-    public static void requireAll(List<@NonNull ? extends Result> results) throws ResultRequiredException {
+    public static void requireAll(Collection<@NonNull ? extends Result> results) throws ResultRequiredException {
         int index = 0;
         for (Result result : results) try {
             result.require();

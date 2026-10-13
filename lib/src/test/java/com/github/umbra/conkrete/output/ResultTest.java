@@ -4,8 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Queue;
+import java.util.Stack;
 
 import org.junit.jupiter.api.Test;
 
@@ -185,14 +190,24 @@ class ResultTest {
     }
 
     @Test
-    void requireAllAcceptsEmptyAndSuccessfulLists() {
+    void requireAllAcceptsListCollections() {
         assertDoesNotThrow(() -> Result.requireAll(List.of()));
         assertDoesNotThrow(() -> Result.requireAll(List.of(Result.createSuccess(), Result.createSuccess())));
         assertDoesNotThrow(() -> Result.throwAnyErrors(List.of(Result.createSuccess())));
     }
 
     @Test
-    void requireAllReportsIndexAndNestsFailedResultException() {
+    void requireAllAcceptsArrayDequeCollections() {
+        ArrayDeque<Result> deque = new ArrayDeque<>();
+        deque.add(Result.createSuccess());
+        deque.add(Result.createSuccess());
+
+        assertDoesNotThrow(() -> Result.requireAll(deque));
+        assertDoesNotThrow(() -> Result.throwAnyErrors(new ArrayDeque<>(List.of(Result.createSuccess()))));
+    }
+
+    @Test
+    void requireAllReportsFailureForListCollections() {
         Exception error = new RuntimeException("failure");
         List<Result> results = List.of(Result.createSuccess(), Result.createSuccess(), Result.createFailed(error));
 
@@ -207,10 +222,172 @@ class ResultTest {
     }
 
     @Test
-    void throwAnyErrorsIsAliasForRequireAll() {
+    void requireAllReportsFailureForLongerListCollections() {
+        Exception error = new RuntimeException("failure");
+        List<Result> results = List.of(
+                Result.createSuccess(),
+                Result.createSuccess(),
+                Result.createSuccess(),
+                Result.createSuccess(),
+                Result.createFailed(error),
+                Result.createSuccess());
+
+        Result.ResultRequiredException exception = assertThrows(
+                Result.ResultRequiredException.class,
+                () -> Result.requireAll(results));
+
+        assertTrue(exception.getMessage().contains("index 4"));
+    }
+
+    @Test
+    void requireAllReportsCorrectIndexWhenMultipleResultsFail() {
+        Result firstFailure = Result.createFailed(new RuntimeException("first failure"));
+        Result secondFailure = Result.createFailed(new RuntimeException("second failure"));
+        List<Result> results = List.of(
+                Result.createSuccess(),
+                Result.createSuccess(),
+                firstFailure,
+                secondFailure,
+                Result.createSuccess());
+
+        Result.ResultRequiredException exception = assertThrows(
+                Result.ResultRequiredException.class,
+                () -> Result.requireAll(results));
+
+        assertTrue(exception.getMessage().contains("index 2"));
+        assertTrue(!exception.getMessage().contains("index 3"));
+    }
+
+    @Test
+    void requireAllReportsFailureForArrayDequeCollections() {
+        Exception error = new RuntimeException("failure");
+        ArrayDeque<Result> results = new ArrayDeque<>();
+        results.add(Result.createSuccess());
+        results.add(Result.createFailed(error));
+
+        Result.ResultRequiredException exception = assertThrows(
+                Result.ResultRequiredException.class,
+                () -> Result.requireAll(results));
+
+        assertTrue(exception.getMessage().contains("index 1"));
+    }
+
+    @Test
+    void throwAnyErrorsIsAliasForRequireAllOnListCollections() {
         assertThrows(
                 Result.ResultRequiredException.class,
                 () -> Result.throwAnyErrors(List.of(Result.createSuccess(), Result.createFailed(new RuntimeException()))));
+    }
+
+    @Test
+    void throwAnyErrorsReportsFailureOnLongerListCollections() {
+        List<Result> results = List.of(
+                Result.createSuccess(),
+                Result.createSuccess(),
+                Result.createSuccess(),
+                Result.createSuccess(),
+                Result.createFailed(new RuntimeException("failure")),
+                Result.createSuccess());
+
+        assertThrows(
+                Result.ResultRequiredException.class,
+                () -> Result.throwAnyErrors(results));
+    }
+
+    @Test
+    void throwAnyErrorsReportsCorrectIndexWhenMultipleResultsFail() {
+    Result firstFailure = Result.createFailed(new RuntimeException("first failure"));
+    Result secondFailure = Result.createFailed(new RuntimeException("second failure"));
+    List<Result> results = List.of(
+        Result.createSuccess(),
+        Result.createSuccess(),
+        firstFailure,
+        secondFailure,
+        Result.createSuccess());
+
+    Result.ResultRequiredException exception = assertThrows(
+        Result.ResultRequiredException.class,
+        () -> Result.throwAnyErrors(results));
+
+    assertTrue(exception.getMessage().contains("index 2"));
+    assertTrue(!exception.getMessage().contains("index 3"));
+    }
+
+    @Test
+    void throwAnyErrorsIsAliasForRequireAllOnArrayDequeCollections() {
+        ArrayDeque<Result> results = new ArrayDeque<>();
+        results.add(Result.createSuccess());
+        results.add(Result.createFailed(new RuntimeException("failure")));
+
+        assertThrows(
+                Result.ResultRequiredException.class,
+                () -> Result.throwAnyErrors(results));
+    }
+
+    @Test
+    void requireAllAcceptsHashMapValues() {
+        HashMap<String, Result> results = new HashMap<>();
+        results.put("first", Result.createSuccess());
+        results.put("second", Result.createSuccess());
+
+        assertDoesNotThrow(() -> Result.requireAll(results.values()));
+    }
+
+    @Test
+    void requireAllReportsFailureForHashMapValues() {
+        Exception error = new RuntimeException("failure");
+        HashMap<String, Result> results = new HashMap<>();
+        results.put("first", Result.createSuccess());
+        results.put("second", Result.createFailed(error));
+
+        Result.ResultRequiredException exception = assertThrows(
+                Result.ResultRequiredException.class,
+                () -> Result.requireAll(results.values()));
+
+        assertTrue(exception.getMessage().contains("index 1"));
+    }
+
+    @Test
+    void requireAllAcceptsStackCollections() {
+        Stack<Result> results = new Stack<>();
+        results.push(Result.createSuccess());
+        results.push(Result.createSuccess());
+
+        assertDoesNotThrow(() -> Result.requireAll(results));
+    }
+
+    @Test
+    void requireAllReportsFailureForStackCollections() {
+        Exception error = new RuntimeException("failure");
+        Stack<Result> results = new Stack<>();
+        results.push(Result.createSuccess());
+        results.push(Result.createFailed(error));
+
+        Result.ResultRequiredException exception = assertThrows(
+                Result.ResultRequiredException.class,
+                () -> Result.requireAll(results));
+
+        assertTrue(exception.getMessage().contains("index 1"));
+    }
+
+    @Test
+    void throwAnyErrorsAcceptsQueueCollections() {
+        Queue<Result> results = new ArrayDeque<>();
+        results.add(Result.createSuccess());
+        results.add(Result.createSuccess());
+
+        assertDoesNotThrow(() -> Result.throwAnyErrors(results));
+    }
+
+    @Test
+    void throwAnyErrorsReportsFailureForQueueCollections() {
+        Queue<Result> results = new ArrayDeque<>();
+        results.add(Result.createSuccess());
+        results.add(Result.createFailed(new RuntimeException("failure")));
+
+        assertThrows(
+                Result.ResultRequiredException.class,
+                () -> Result.throwAnyErrors(results));
     }
 
     // Static classes
