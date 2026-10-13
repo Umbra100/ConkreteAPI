@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.github.umbra.conkrete.output.DataResult;
 
+@SuppressWarnings ("null")
 public class Mockup {
     public static void main(String[] args) {
         List<DataResult<String>> greetings = test();

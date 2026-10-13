@@ -10,6 +10,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+@SuppressWarnings ("null")
 class DataResultTest {
     // Constructors
     @Test
@@ -131,6 +132,129 @@ class DataResultTest {
         assertNull(result.data());
     }
 
+    // Check methods
+    @Test
+    void checkReturnsTheSameResultWhenTheCheckerPasses() {
+        DataResult<String> result = new DataResult<>("hello world");
+
+        DataResult<String> checked = result.check(value -> value.contains("hello"));
+
+        assertSame(result, checked);
+        assertEquals(true, result.success());
+        assertEquals(null, result.error());
+    }
+
+    @Test
+    void checkMarksResultFailedWhenTheCheckerReturnsFalse() {
+        DataResult<String> result = new DataResult<>("hello world");
+
+        DataResult<String> checked = result.check(value -> value.contains("goodbye"));
+
+        assertSame(result, checked);
+        assertEquals(false, result.success());
+        assertEquals(Result.Status.FAILED, result.status());
+        assertEquals(DataResult.DataResultFailedCheckException.class, result.error().getClass());
+    }
+
+    @Test
+    void checkStoresThrownExceptionAsSuppressedFailureCause() {
+        IllegalStateException cause = new IllegalStateException("invalid value");
+        DataResult<String> result = new DataResult<>("hello world");
+
+        DataResult<String> checked = result.check(value -> {
+            throw cause;
+        });
+
+        assertSame(result, checked);
+        assertEquals(false, result.success());
+        assertEquals(DataResult.DataResultFailedCheckException.class, result.error().getClass());
+        assertEquals(1, result.error().getSuppressed().length);
+        assertSame(cause, result.error().getSuppressed()[0]);
+    }
+
+    @Test
+    void checkSkipsWhenTheResultAlreadyFailed() {
+        Exception originalError = new IllegalStateException("operation failed");
+        DataResult<String> result = new DataResult<>(originalError);
+
+        DataResult<String> checked = result.check(value -> value.contains("hello"));
+
+        assertSame(result, checked);
+        assertEquals(false, result.success());
+        assertSame(originalError, result.error());
+    }
+
+    @Test
+    void checkAllAppliesTheCheckerToEveryResult() {
+        DataResult<String> first = new DataResult<>("hello");
+        DataResult<String> second = new DataResult<>("world");
+        DataResult<String> third = new DataResult<>("hello again");
+
+        DataResult.checkAll(List.of(first, second, third), value -> value.contains("hello"));
+
+        assertEquals(true, first.success());
+        assertEquals(false, second.success());
+        assertEquals(true, third.success());
+    }
+
+    @Test
+    void checkAllDoesNotThrowAndLeavesFailedResultsUnchangedWhenACheckFails() {
+        DataResult<String> first = new DataResult<>("hello");
+        DataResult<String> second = new DataResult<>("world");
+
+        assertDoesNotThrow(() -> DataResult.checkAll(List.of(first, second), value -> value.contains("hello")));
+        assertEquals(true, first.success());
+        assertEquals(false, second.success());
+        assertEquals(DataResult.DataResultFailedCheckException.class, second.error().getClass());
+    }
+
+    @Test
+    void chainedCheckMethodsCanBeUsedSequentially() {
+        DataResult<String> result = new DataResult<>("hello world")
+                .check(value -> value.startsWith("hello"))
+                .check(value -> value.contains("world"));
+
+        assertEquals(true, result.success());
+        assertEquals("hello world", result.data());
+    }
+
+    @Test
+    void chainedCheckMethodsStopOnTheFirstFailedCheck() {
+        DataResult<String> result = new DataResult<>("hello world")
+                .check(value -> value.startsWith("hello"))
+                .check(value -> value.contains("goodbye"));
+
+        assertEquals(false, result.success());
+        assertEquals(Result.Status.FAILED, result.status());
+        assertEquals(DataResult.DataResultFailedCheckException.class, result.error().getClass());
+        assertThrows(DataResult.EmptyDataResultException.class, result::data);
+    }
+
+    @Test
+    void chainedChecksCanBeFollowedByRequireAndThenGetData() {
+        DataResult<String> result = new DataResult<>("hello world")
+                .check(value -> value.startsWith("hello"))
+                .check(value -> value.contains("world"))
+                .require();
+
+        assertSame(result, result.require());
+        assertEquals("hello world", result.data());
+    }
+
+    @Test
+    void chainedChecksWithRequireThrowWhenACheckFails() {
+        DataResult<String> result = new DataResult<>("hello world")
+                .check(value -> value.startsWith("hello"))
+                .check(value -> value.contains("goodbye"));
+
+        Result.ResultRequiredException exception = assertThrows(
+                Result.ResultRequiredException.class,
+                result::require);
+
+        assertEquals(1, exception.getSuppressed().length);
+        assertEquals(DataResult.DataResultFailedCheckException.class, exception.getSuppressed()[0].getClass());
+    }
+
     // Static classes
     @Test
     void emptyDataResultExceptionStoresMessageAndCause() {
@@ -150,5 +274,17 @@ class DataResultTest {
         DataResult.EmptyDataResultException exception = new DataResult.EmptyDataResultException(cause);
 
         assertSame(cause, exception.getCause());
+    }
+
+    @Test
+    void failedCheckExceptionStoresMessageAndCause() {
+        Throwable cause = new IllegalStateException("cause");
+        DataResult.DataResultFailedCheckException exception = new DataResult.DataResultFailedCheckException(
+                "message",
+                cause);
+
+        assertEquals("message", exception.getMessage());
+        assertSame(cause, exception.getCause());
+        assertEquals(DataResult.DataResultFailedCheckException.class, exception.getClass());
     }
 }

@@ -109,12 +109,14 @@ public class DataResult<T> extends Result {
     }
     
 
+    // Overriden method to adjust the return type.
     @Override
     @SuppressWarnings("unchecked")
     public Result throwError() throws ResultRequiredException {
         return (DataResult<T>) super.throwError();
     }
 
+    // Overriden method to adjust the return type.
     @Override
     @SuppressWarnings("unchecked")
     public DataResult<T> require() throws ResultRequiredException {
