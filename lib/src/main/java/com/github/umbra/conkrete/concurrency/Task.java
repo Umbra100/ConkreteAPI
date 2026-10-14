@@ -1,101 +1,161 @@
 package com.github.umbra.conkrete.concurrency;
 
 import java.util.Objects;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.jspecify.annotations.Nullable;
 
 import com.github.umbra.conkrete.output.Result;
 
 @org.jspecify.annotations.NullMarked
-public abstract class Task {
-    /** 
-     * A latch used to define when the task is finished. The value of the latch also indicates its status. Whenever the caller uses the {@link #await()} method
-     * they are actually, awaiting the latch to be complete. <br/>
-     * <ul>
-     *      <li> 2 = Task has not started or has been executed yet </li>
-     *      <li> 1 = Task has started and is actively executing </li>
-     *      <li> 0 = Task has finished and is complete </li>
-     * </ul>
-     */
-    private CountDownLatch latch = new CountDownLatch(2);
+public class Task {
+    private static final int LATCH_START_VALUE = 1;
 
-    @Nullable
-    private Result result;
+    private State state;
 
-    @Nullable 
-    private Task next;
+    private CountDownLatch latch;
 
-    @Nullable
-    private Task previous;
+    private @Nullable ExecutorService executor;
 
-    protected abstract void run();
+    private @Nullable Result result;
 
+    private @Nullable Task previous;
+    
+    private @Nullable Task next;
 
-    public boolean isWaiting(){ return status() == Status.WAITING; }
-    public boolean isRunning(){ return status() == Status.RUNNING; }
-    public boolean isFinished(){ return status() == Status.FINISHED; }
-
-    public Status status(){
-        switch ((int) latch.getCount()){
-            case 2: return Status.WAITING;
-            case 1: return Status.RUNNING;
-            case 0: return Status.FINISHED;
-            default: return Status.FINISHED; // This will never execute
-        }
+    public Task(@Nullable State state){
+        this.latch = new CountDownLatch(LATCH_START_VALUE);
+        this.state = state != null ? state : new State(this, this);
     }
 
-    public Result result(){
-        switch (status()){
-            case WAITING: return new Result(new TaskNotStartedException());
-            case RUNNING: return new Result(new TaskNotFinishedException());
-            default: return Objects.requireNonNull(result);
+    protected void run(){}
+    protected void resetSelf(){}
+
+    protected void success(){
+        result = new Result(Result.Status.SUCCEEDED);
+        latch.countDown();
+    }
+
+    protected void fail(Exception exception){
+        TaskException parent = new TaskException("Task failed with an exception. Exception is provided below.");
+        parent.addSuppressed(exception);
+        result = new Result(parent);
+        latch.countDown();
+    }
+
+    public boolean isRunning(){ return status() == Status.RUNNING; }
+    public boolean isWaiting(){ return status() == Status.WAITING && result == null; }
+    public boolean isFinished(){ return status() == Status.WAITING && result != null; }
+
+    public Status status(){ return state.isRunning.get() ? Status.RUNNING : Status.WAITING; }
+
+    public @Nullable Result result() throws IllegalStateException {
+        if (latch.getCount() <= 0 || !state.isRunning.get()) return result;
+        else throw new IllegalStateException("Cannot get a result from a task that's still running. Make sure to await the task before getting the result.");
+    }
+
+    @SuppressWarnings("null")
+    private void runTask(){
+        run();
+
+        // If the code is finished, but the latch isn't triggered. That means a callback is being used by the implementor (presumably). Wait
+        // for the callback to finish.
+        try { latch.await(); }
+        // If the task was interrupted before it could complete via a latch interruption. Store the error and stop the chain.
+        catch (InterruptedException err){ 
+            fail( new TaskInterruptedException("Task was unexpectadely interrupted") ); 
+            // TODO - Reset self and return
         }
+
+        // If this task is the tail, return
+        if (next == null){
+            //TODO - Reset self and return
+            return;
+        }
+        // If we are running the task synchronously, or the next task was configured to run on the same thread. Run the next task synchronously.
+        if (!state.ranAsync && next.executor == null){
+            next.runTask();
+            return;
+        }
+
+        // If the chain was ran asynchronously, and the next task was configured to run on a different thread. Switch to that thread and run
+        // the next task.
+        else next.executor.execute(next::runTask);
+    }
+
+    public Task runAsync(){
+        if (this != state.headTask) state.headTask.runAsync();
+
+        guardRunningState();
+        requireExecutor();
+
+        state.ranAsync = true;
+        Objects.requireNonNull(executor).execute(this::runTask);
+
+        return this;
+    }
+
+    public Task runSync(){
+        if (this != state.headTask) state.headTask.runSync();
+
+        guardRunningState();
+
+        state.ranAsync = false;
+        runTask();
+
+        return this;
+    }
+
+    private void guardRunningState(){
+        if (latch.getCount() <= 0 || !state.isRunning.compareAndSet(false, true)) 
+            throw new IllegalStateException("Task is already running elsewhere, cannot run the same task instance in multiple threads.");
+    }
+
+    public @Nullable ExecutorService executor(){ return executor; }
+    public Task useExecutor(ExecutorService executor){
+        this.executor = executor;
+        return this;
+    }
+
+    @SuppressWarnings("null")
+    private void requireExecutor(){
+        if (executor != null) return;
+        else if (previous != null) executor = previous.executor;
+        else executor = ForkJoinPool.commonPool(); //TODO - Change this
     }
 
 
     public static enum Status {
         WAITING,
-        RUNNING,
-        FINISHED
+        RUNNING
+    }   
+
+    protected static class State {
+        protected Task headTask;
+        protected Task tailTask;
+        protected boolean ranAsync;
+        protected AtomicBoolean isRunning;
+
+        public State(Task headTask, Task tailTask){
+            this.headTask = headTask;
+            this.tailTask = tailTask;
+            this.ranAsync = false;
+            this.isRunning = new AtomicBoolean(false);
+        }
     }
 
-    public static class ChainState {
-        /** 
-         * A thread safe executor map that's used by the tasks to know which executor services they are assigned to. It's used to control the flow of task execution when they chains
-         * are run asynchronously. It's also what makes executor switching possible.
-         */
-        private ConcurrentHashMap<Integer, ExecutorService> executorMap;
-        /** A reference to the head task of the chain. */
-        private Task headTask;
-        /** A reference to the tail task of the chain. */
-        private Task tailTask;
-        /** The current status of the entire chain. Not just a single task. */
-        private Status status;
-        /** A simple boolean that denotes whether a task chain was ran asynchronously or not */
-        private boolean ranAsync;
-
-        /** Keeps track of how many tasks are inside a task chain. This gets set as a task chain is constructed. */
-        private int chainSize;
-        /** Keeps track of how many tasks are completed during a task chain's execution. */
-        private AtomicInteger tasksCompleted;
+    public static class TaskException extends RuntimeException {
+        public TaskException(String message){ super(message); }
+        public TaskException(Throwable throwable){ super(throwable); }
+        public TaskException(String message, Throwable throwable){ super(message, throwable); }
     }
 
-
-    public static class TaskNotStartedException extends RuntimeException {
-        public TaskNotStartedException() { super("Task has not been started yet. Cannot get result."); }
-        public TaskNotStartedException(String message){ super(message); }
-        public TaskNotStartedException(Throwable throwable){ super(throwable); }
-        public TaskNotStartedException(String message, Throwable throwable){ super(message, throwable); }
-    }
-
-    public static class TaskNotFinishedException extends RuntimeException {
-        public TaskNotFinishedException() { super("Task has not finished executing. Cannot get result."); }
-        public TaskNotFinishedException(String message){ super(message); }
-        public TaskNotFinishedException(Throwable throwable){ super(throwable); }
-        public TaskNotFinishedException(String message, Throwable throwable){ super(message, throwable); }
+    public static class TaskInterruptedException extends RuntimeException {
+        public TaskInterruptedException(String message){ super(message); }
+        public TaskInterruptedException(Throwable throwable){ super(throwable); }
+        public TaskInterruptedException(String message, Throwable throwable){ super(message, throwable); }
     }
 }
