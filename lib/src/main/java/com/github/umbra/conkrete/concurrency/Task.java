@@ -9,6 +9,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.jspecify.annotations.Nullable;
 
 import com.github.umbra.conkrete.output.Result;
+import com.github.umbra.internal.LibraryExecutor;
 
 @org.jspecify.annotations.NullMarked
 public class Task {
@@ -35,14 +36,17 @@ public class Task {
     protected void reset(){}
 
     protected void success(){
-        result = new Result(Result.Status.SUCCEEDED);
-        latch.countDown();
+        finishWithResult(new Result(Result.Status.SUCCEEDED));
     }
 
     protected void fail(Exception exception){
         TaskException parent = new TaskException("Task failed with an exception. Exception is provided below.");
         parent.addSuppressed(exception);
-        result = new Result(parent);
+        finishWithResult(new Result(parent));
+    }
+
+    protected void finishWithResult(Result result){
+        this.result = result;
         latch.countDown();
     }
 
@@ -74,7 +78,7 @@ public class Task {
 
         state.headTask.executor = Objects.requireNonNullElse(
             state.headTask.executor,
-            ForkJoinPool.commonPool() // TODO - Change this
+            LibraryExecutor.shared()
         );
         state.headTask.executor.execute(state.headTask::runTask);
 
@@ -124,8 +128,7 @@ public class Task {
     private void propogateFailure(Result result){
         Task current = this;
         do {
-            current.result = result;
-            current.latch.countDown();
+            current.finishWithResult(result);
             current = current.next;
         } while (current != null && current != state.tailTask);
     }
