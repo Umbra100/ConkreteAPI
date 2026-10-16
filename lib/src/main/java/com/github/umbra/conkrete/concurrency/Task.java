@@ -36,7 +36,7 @@ public class Task {
         this.state = state != null ? state : new State(this, this);
     }
 
-    Task overrideState(Task task, State state){
+    Task overrideState(Task task, State state){ // TODO - Make this propogate
         task.state = state;
         return this;
     }
