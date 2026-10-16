@@ -31,9 +31,14 @@ public class Task {
         this.state = new State(this, this);
     }
 
-    public Task(@Nullable State state){
+    Task(@Nullable State state){
         this.latch = new CountDownLatch(LATCH_START_VALUE);
         this.state = state != null ? state : new State(this, this);
+    }
+
+    Task overrideState(Task task, State state){
+        task.state = state;
+        return this;
     }
 
     protected void run(){}
@@ -52,10 +57,6 @@ public class Task {
     protected void finishWithResult(Result result){
         this.result = result;
         latch.countDown();
-    }
-
-    protected void overrideState(Task task, State state){
-        task.state = state;
     }
 
     public boolean isRunning(){ return status() == Status.RUNNING; }
