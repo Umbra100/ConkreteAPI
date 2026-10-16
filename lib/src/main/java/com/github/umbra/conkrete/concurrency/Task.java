@@ -32,7 +32,7 @@ public class Task {
     }
 
     protected void run(){}
-    protected void resetSelf(){}
+    protected void reset(){}
 
     protected void success(){
         result = new Result(Result.Status.SUCCEEDED);
@@ -46,87 +46,114 @@ public class Task {
         latch.countDown();
     }
 
+    protected void overrideState(Task task, State state){
+        task.state = state;
+    }
+
     public boolean isRunning(){ return status() == Status.RUNNING; }
     public boolean isWaiting(){ return status() == Status.WAITING && result == null; }
     public boolean isFinished(){ return status() == Status.WAITING && result != null; }
 
     public Status status(){ return state.isRunning.get() ? Status.RUNNING : Status.WAITING; }
 
-    public @Nullable Result result() throws IllegalStateException {
-        if (latch.getCount() <= 0 || !state.isRunning.get()) return result;
+    public Result result() throws IllegalStateException {
+        if (latch.getCount() <= 0 || !state.isRunning.get()) return Objects.requireNonNull(result);
         else throw new IllegalStateException("Cannot get a result from a task that's still running. Make sure to await the task before getting the result.");
+    }
+
+    public @Nullable ExecutorService executor(){ return executor; }
+
+
+    @SuppressWarnings("null")
+    public Task runAsync(){
+        guardRunningAction();
+
+        if (state.needsReset) propogateReset();
+        state.ranAsync = true;
+        state.needsReset = true;
+
+        state.headTask.executor = Objects.requireNonNullElse(
+            state.headTask.executor,
+            ForkJoinPool.commonPool() // TODO - Change this
+        );
+        state.headTask.executor.execute(state.headTask::runTask);
+
+        return this;
+    }
+
+    public Task runSync(){
+        guardRunningAction();
+        
+        if (state.needsReset) propogateReset();
+        state.ranAsync = false;
+        state.needsReset = true;
+
+        state.headTask.runTask();
+
+        return this;
+    }
+
+    private void guardRunningAction(){
+        if (!state.isRunning.compareAndSet(false, true)) 
+            throw new IllegalStateException("Task is already running elsewhere, cannot run the same task instance in multiple threads.");
     }
 
     @SuppressWarnings("null")
     private void runTask(){
-        run();
+        try { run(); }
+        catch (Exception err){ fail(err); }
 
         // If the code is finished, but the latch isn't triggered. That means a callback is being used by the implementor (presumably). Wait
         // for the callback to finish.
         try { latch.await(); }
         // If the task was interrupted before it could complete via a latch interruption. Store the error and stop the chain.
         catch (InterruptedException err){ 
-            fail( new TaskInterruptedException("Task was unexpectadely interrupted") ); 
-            // TODO - Reset self and return
+            fail( new TaskInterruptedException("Task was unexpectadely interrupted") );     
         }
 
-        // If this task is the tail, return
         if (next == null){
-            //TODO - Reset self and return
-            return;
-        }
-        // If we are running the task synchronously, or the next task was configured to run on the same thread. Run the next task synchronously.
-        if (!state.ranAsync && next.executor == null){
-            next.runTask();
+            if (this == state.tailTask) state.isRunning.set(false);
             return;
         }
 
-        // If the chain was ran asynchronously, and the next task was configured to run on a different thread. Switch to that thread and run
-        // the next task.
+        if (result.failed() && !state.ignoreFailures) propogateFailure(result);
+        else if (!state.ranAsync || next.executor == null) next.runTask();
         else next.executor.execute(next::runTask);
     }
 
-    public Task runAsync(){
-        if (this != state.headTask) state.headTask.runAsync();
-
-        guardRunningState();
-        requireExecutor();
-
-        state.ranAsync = true;
-        Objects.requireNonNull(executor).execute(this::runTask);
-
-        return this;
+    private void propogateFailure(Result result){
+        Task current = this;
+        do {
+            current.result = result;
+            current.latch.countDown();
+            current = current.next;
+        } while (current != null && current != state.tailTask);
     }
 
-    public Task runSync(){
-        if (this != state.headTask) state.headTask.runSync();
+    private void propogateReset(){
+        if (this != state.tailTask){
+            state.tailTask.propogateReset();
+            state.needsReset = false;
+        }
 
-        guardRunningState();
-
-        state.ranAsync = false;
-        runTask();
-
-        return this;
+        Task current = this;
+        do {
+            current.latch = new CountDownLatch(LATCH_START_VALUE);
+            current.result = null;
+            current.reset();
+            current = current.previous;
+        } while (current != null && current != state.headTask);
     }
 
-    private void guardRunningState(){
-        if (latch.getCount() <= 0 || !state.isRunning.compareAndSet(false, true)) 
-            throw new IllegalStateException("Task is already running elsewhere, cannot run the same task instance in multiple threads.");
-    }
-
-    public @Nullable ExecutorService executor(){ return executor; }
     public Task useExecutor(ExecutorService executor){
         this.executor = executor;
         return this;
     }
 
-    @SuppressWarnings("null")
-    private void requireExecutor(){
-        if (executor != null) return;
-        else if (previous != null) executor = previous.executor;
-        else executor = ForkJoinPool.commonPool(); //TODO - Change this
+    public Task ignoreFailures(){
+        state.ignoreFailures = true;
+        return this;
     }
-
 
     public static enum Status {
         WAITING,
@@ -137,12 +164,16 @@ public class Task {
         protected Task headTask;
         protected Task tailTask;
         protected boolean ranAsync;
+        protected boolean needsReset;
+        protected boolean ignoreFailures;
         protected AtomicBoolean isRunning;
 
         public State(Task headTask, Task tailTask){
             this.headTask = headTask;
             this.tailTask = tailTask;
             this.ranAsync = false;
+            this.needsReset = false;
+            this.ignoreFailures = false;
             this.isRunning = new AtomicBoolean(false);
         }
     }
