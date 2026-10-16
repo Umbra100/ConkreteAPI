@@ -3,7 +3,6 @@ package com.github.umbra.conkrete.concurrency;
 import java.util.Objects;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.jspecify.annotations.Nullable;
@@ -26,6 +25,11 @@ public class Task {
     private @Nullable Task previous;
     
     private @Nullable Task next;
+
+    public Task(){
+        this.latch = new CountDownLatch(LATCH_START_VALUE);
+        this.state = new State(this, this);
+    }
 
     public Task(@Nullable State state){
         this.latch = new CountDownLatch(LATCH_START_VALUE);
@@ -67,6 +71,12 @@ public class Task {
 
     public @Nullable ExecutorService executor(){ return executor; }
 
+    public Task await(){
+        try { latch.await(); }
+        catch (InterruptedException e) {}
+
+        return this;
+    }
 
     @SuppressWarnings("null")
     public Task runAsync(){
@@ -150,6 +160,19 @@ public class Task {
 
     public Task useExecutor(ExecutorService executor){
         this.executor = executor;
+        return this;
+    }
+
+    public Task changeThread(){
+        Task current = this;
+        do {
+            if (current.executor == null)
+                current = current.previous;
+            else {
+                executor = current.executor;
+                break;
+            }
+        } while (current != null && current != state.headTask);
         return this;
     }
 
