@@ -1,5 +1,10 @@
 package com.github.umbra;
 
-public class Mockup {
-    
+import com.github.umbra.conkrete.concurrency.Task;
+
+public class Mockup extends Task {
+    @Override
+    protected void run() {
+        
+    }
 }

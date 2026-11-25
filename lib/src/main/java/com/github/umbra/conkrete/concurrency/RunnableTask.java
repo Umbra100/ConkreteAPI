@@ -2,9 +2,9 @@ package com.github.umbra.conkrete.concurrency;
 
 import java.util.Objects;
 
-import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+@org.jspecify.annotations.NullMarked
 public class RunnableTask extends Task {
     private @Nullable Promise<Void> promise;
 
@@ -53,7 +53,7 @@ public class RunnableTask extends Task {
         }
 
         @Override
-        public void fail(@NonNull Exception exception) {
+        public void fail(Exception exception) {
             task.fail(exception);
         }
     }
