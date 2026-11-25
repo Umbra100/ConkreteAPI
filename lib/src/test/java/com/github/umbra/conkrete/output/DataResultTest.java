@@ -10,6 +10,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+// Disclosure -> This unit test suite was made with the help of VSCode Copilot.
+
 @SuppressWarnings ("null")
 class DataResultTest {
     // Constructors

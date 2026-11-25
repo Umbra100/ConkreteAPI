@@ -297,7 +297,7 @@ public class Task {
      * @see Result
      */
     public Result result() throws IllegalStateException {
-        if (latch.getCount() <= 0 || !state.isRunning.get()) return Objects.requireNonNull(result);
+        if (latch.getCount() <= 0) return Objects.requireNonNull(result);
         else throw new IllegalStateException("Cannot get a result from a task that's still running. Make sure to await the task before getting the result.");
     }
     
