@@ -6,7 +6,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Built-in task that allows you to run code without creating a dedicated task class. {@link RunnableTask} is designed for code that
- * doesn't take data input, nor does it output data. It's naming comes from the {@link Runnable} functional interface used for 
+ * doesn't take input data, nor does it output data. It's naming comes from the {@link Runnable} functional interface used for 
  * lambdas.
  * <br/>
  * <br/>
@@ -119,6 +119,8 @@ public class RunnableTask extends Task {
         return task;
     }
 
+
+    
     // -- Promise Controller --
     // Controller used for callback functions in the promise
     private static class RunnableController implements Promise.Controller<Void> {
