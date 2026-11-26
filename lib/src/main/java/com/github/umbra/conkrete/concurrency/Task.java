@@ -375,7 +375,7 @@ public class Task {
      * }
      * 
      * // Main.java::main(String[] args)
-     * CustomTask task = new CustomTask()
+     * var task = new CustomTask()
      *      .runAsync();
      * doSomethingWhileTaskRuns();
      * task.await();
@@ -384,7 +384,7 @@ public class Task {
      * Or you can run and await inline:
      * <pre>{@code
      * // Main.java::main(String[] args)
-     * CustomTask task = new CustomTask()
+     * var task = new CustomTask()
      *      .runAsync()
      *      .await();
      * }</pre>
@@ -429,14 +429,14 @@ public class Task {
      * }
      * 
      * // Main.java::main(String[] args)
-     * CustomTask task = new CustomTask()
+     * var task = new CustomTask()
      *      .runSync();
      * doSomethingAfterTaskRuns();
      * }</pre>
      * 
      * <pre>{@code
      * // Main.java::main(String[] args)
-     * CustomTask task = new CustomTask()
+     * var task = new CustomTask()
      *      .runSync()
      *      .await(); // Does nothing
      * }</pre>
@@ -547,8 +547,8 @@ public class Task {
      * 
      * // Main.java::main(String[] args)
      * // Here the task will run asynchronouslyy on thread assigned to the single thread executor.
-     * ExecutorService executor = Executors.newSingleThreadExecutor();
-     * CustomTask task = new CustomTask()
+     * var executor = Executors.newSingleThreadExecutor();
+     * var task = new CustomTask()
      *      .useExecutor(executor)
      *      .runAsync();
      * 
@@ -563,9 +563,9 @@ public class Task {
      * <pre>{@code
      * // Main.java::main(String[] args)
      * // Here the task will run asynchronouslyy on thread assigned to the single thread executor.
-     * ExecutorService executor1 = Executors.newSingleThreadExecutor();
-     * ExecutorService executor2 = Executors.newSingleThreadExecutor();
-     * CustomTask task = new CustomTask()
+     * var executor1 = Executors.newSingleThreadExecutor();
+     * var executor2 = Executors.newSingleThreadExecutor();
+     * var task = new CustomTask()
      *      .then(() -> System.out.println(Thread.currentThread.getName())) // Will print thread for executor1
      *      .useExecutor(executor1)
      *      .then(() -> System.out.println(Thread.currentThread.getName())) // Will print thread for executor1
