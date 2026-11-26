@@ -3,7 +3,10 @@ package com.github.umbra.internal;
 import com.github.umbra.conkrete.output.DataResult;
 import com.github.umbra.conkrete.output.Result;
 
+// TODO - Add unit tests for this utility
+
 /** Utility class used to convert Result objects to DataResult objects and vice versa while preserving data. */
+@org.jspecify.annotations.NullMarked
 public class ResultMappingsUtil {
     /**
      * Converts a {@link Result} instance to a {@link DataResult} instance. Keeps the success and error fields,

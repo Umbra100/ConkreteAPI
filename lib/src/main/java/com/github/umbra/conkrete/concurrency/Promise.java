@@ -4,7 +4,7 @@
 
 package com.github.umbra.conkrete.concurrency;
 
-import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 
 // TODO - Go over documentation comments and add:
 // - Explanations for using/handling exceptions.
@@ -39,7 +39,6 @@ import org.jspecify.annotations.Nullable;
  * The execution code for the promises can also throw exceptions or complete with a 
  */
 @FunctionalInterface
-@org.jspecify.annotations.NullMarked
 public interface Promise<R> {
     /**
      * A method that determines what the promise is supposed to execute. This is where the body of the promise is supposed to go.
@@ -64,13 +63,13 @@ public interface Promise<R> {
          * Think of this as returning a value in a method.
          * @param returnValue Value to return from the promise's execution.
          */
-        public void success(@Nullable R returnValue);
+        public void success(R returnValue);
 
         /**
          * Ends the promise with an exception. Think of this as throwing an exception normally in a method. But for a promise.
          * @param exception Exception to handle and end the promise with.
          */
-        public void fail(Exception exception);
+        public void fail(@NonNull Exception exception);
     }
 
     /** Simple exception class to differentiate promise exceptions from normal exceptions. */

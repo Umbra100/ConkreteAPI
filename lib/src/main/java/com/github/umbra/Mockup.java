@@ -1,10 +1,11 @@
 package com.github.umbra;
 
-import com.github.umbra.conkrete.concurrency.Task;
+import java.util.concurrent.TimeUnit;
 
-public class Mockup extends Task {
-    @Override
-    protected void run() {
-        
-    }
+import com.github.umbra.conkrete.concurrency.*;
+import com.github.umbra.conkrete.output.*;
+
+@SuppressWarnings("unused")
+public class Mockup {
+    
 }
