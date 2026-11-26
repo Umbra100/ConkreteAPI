@@ -60,6 +60,26 @@ public class RunnableTask extends Task {
         promise.run(controller);
     }
 
+
+    // -- Factory Methods --
+    /**
+     * Creates a runnable task from a {@link Runnable} functional interface (lambda). Task finished when the action
+     * finished executing.
+     * <br/>
+     * <br/>
+     * <pre>{@code
+     * var task = RunnableTask.fromAction(() -> {
+     *      System.out.println("Hello World!");
+     *      // Task finishes when the lambda goes out of scope
+     * });
+     * 
+     * task.runAsync();
+     * task.await();
+     * }</pre>
+     * @param action What action to wrap inside the task and run.
+     * @return A task instance that runs the action
+     * @see Runnable
+     */
     public static RunnableTask fromAction(Runnable action){
         RunnableTask task = new RunnableTask(null);
         // Wraps the runnable action inside a promise so the task doesn't have to handle different execution types.
@@ -71,6 +91,27 @@ public class RunnableTask extends Task {
         return task;
     }    
 
+    /**
+     * Creates a runnable task instance from a promise. Useful to making tasks that are compatible with callback functions.
+     * The reason that the promise needs to have a {@link Void} return type, is to match the return type of the
+     * runnable task (which is nothing). This allows the promise to be compatible the Task API and be executed accordingly.
+     * <br/>
+     * <br/>
+     * <pre>{@code
+     * var task = RunnableTask.fromPromise(t -> {
+     *      funcWithCallback(() -> {
+     *          System.out.println("Hello World!");
+     *          t.success(); // Task finishes manually when an ending function is called.
+     *      })
+     * });
+     * 
+     * task.runAsync();
+     * task.await();
+     * }</pre>
+     * @param promise Promise to execute in the task
+     * @return A task instance that runs the promise
+     * @see Runnable
+     */
     public static RunnableTask fromPromise(Promise<Void> promise){
         RunnableTask task = new RunnableTask(null);
         task.promise = promise;
@@ -78,11 +119,12 @@ public class RunnableTask extends Task {
         return task;
     }
 
+    // -- Promise Controller --
     // Controller used for callback functions in the promise
     private static class RunnableController implements Promise.Controller<Void> {
         private RunnableTask task;
 
-        public RunnableController(RunnableTask task){
+        private RunnableController(RunnableTask task){
             this.task = task;
         }
 
