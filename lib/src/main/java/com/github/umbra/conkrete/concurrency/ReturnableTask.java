@@ -10,9 +10,11 @@ import com.github.umbra.conkrete.output.DataResult;
  */
 public interface ReturnableTask<R>  {
     /**
-     * Directly returns a {@link DataResult} instance that illustrates how the task went during execution. If the task has not finished running when this is called
-     * it will await the task and return the result object when it is ready. The same behavior applies to a task that has not been started. It will await the task
-     * until it has been started and has finished executing.
+     * Directly returns a {@link DataResult} instance that illustrates how the task went during execution. n exception will be thrown if this is called before the
+     * task is finished executing. The proper way to get the result from a task you're not sure is finished is to await it and get the result.
+     * <pre>{@code
+     * DataResult<String> result = task.await().result();
+     * }</pre>
      * @return A result instance holding the success, possible errors, and the produced data of the returnable task.
      */
     public DataResult<R> result();

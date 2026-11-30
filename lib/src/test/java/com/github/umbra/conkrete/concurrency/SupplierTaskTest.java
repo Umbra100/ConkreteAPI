@@ -6,8 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -246,7 +248,8 @@ class SupplierTaskTest {
         assertTrue(task.isRunning());
         assertFalse(task.isWaiting());
         assertEquals(Task.Status.RUNNING, task.status());
-        assertThrows(IllegalStateException.class, task::result);
+        assertTimeoutPreemptively(Duration.ofSeconds(1),
+                () -> assertThrows(IllegalStateException.class, task::result));
 
         action.release();
         task.await(2, TimeUnit.SECONDS);
