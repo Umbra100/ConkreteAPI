@@ -2,7 +2,6 @@ package com.github.umbra.conkrete.concurrency;
 
 import java.util.Objects;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.function.Supplier;
 
 import org.jspecify.annotations.Nullable;
@@ -19,6 +18,7 @@ public class ConsumerTask<P> extends Task implements ParamaterizedTask.SingleInp
         super(state);
     }
 
+    @SuppressWarnings("null")
     @Override
     protected void run() {
         Objects.requireNonNull(inputPromise, "Input for consumer task was not defined, cannot run");
@@ -97,9 +97,15 @@ public class ConsumerTask<P> extends Task implements ParamaterizedTask.SingleInp
         return task;
     }
 
-    public static <T> ConsumerTask<T> fromPromise(Function<T, Promise<Void>> promise){
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'useFirst'");
+    @SuppressWarnings("null")
+    public static <T> ConsumerTask<T> fromPromise(Promise.SingleInputPromise<Void, T> promise){
+        ConsumerTask<T> task = new ConsumerTask<T>(null);
+
+        task.runtimePromise = t -> {
+            promise.run(t, task.input);
+        };
+
+        return task;
     }
 
 
