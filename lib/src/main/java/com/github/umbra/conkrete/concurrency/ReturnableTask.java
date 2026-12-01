@@ -8,6 +8,7 @@ import com.github.umbra.conkrete.output.DataResult;
  * A simple interface used to generalize tasks that have some kind of output data. It allows all returnable tasks to follow one structure.
  * @param <R>
  */
+@org.jspecify.annotations.NullMarked
 public interface ReturnableTask<R>  {
     /**
      * Directly returns a {@link DataResult} instance that illustrates how the task went during execution. n exception will be thrown if this is called before the

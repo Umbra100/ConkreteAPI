@@ -2,6 +2,7 @@ package com.github.umbra.conkrete.concurrency;
 
 import java.util.function.Supplier;
 
+@org.jspecify.annotations.NullMarked
 public interface ParamaterizedTask {
     public static interface SingleParamTask<P1> extends ParamaterizedTask {
         public SingleParamTask<P1> useFirst(P1 arg);
