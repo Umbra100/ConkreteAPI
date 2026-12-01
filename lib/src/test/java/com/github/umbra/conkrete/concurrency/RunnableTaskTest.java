@@ -135,8 +135,7 @@ class RunnableTaskTest {
         assertEquals(1, executions.get());
         assertTrue(task.result().success());
         assertEquals(Result.Status.SUCCEEDED, task.result().status());
-        assertFalse(task.isRunning());
-        assertTrue(task.isWaiting());
+        assertTrue(task.isFinished());
     }
 
     @Test
@@ -194,7 +193,7 @@ class RunnableTaskTest {
         assertSame(task, returned);
         assertEquals(1, executions.get());
         assertTrue(task.result().success());
-        assertFalse(task.isRunning());
+        assertTrue(task.isFinished());
     }
 
     @Test
@@ -207,13 +206,14 @@ class RunnableTaskTest {
         // Entry confirms the worker started; keep it blocked while status and result access are checked.
         assertTrue(action.waitUntilEntered());
         assertTrue(task.isRunning());
+        assertFalse(task.isFinished());
         assertFalse(task.isWaiting());
         assertEquals(Task.Status.RUNNING, task.status());
         assertThrows(IllegalStateException.class, task::result);
 
         action.release();
         task.await();
-        assertFalse(task.isRunning());
+        assertTrue(task.isFinished());
         assertTrue(task.result().success());
     }
 
@@ -351,7 +351,7 @@ class RunnableTaskTest {
         task.await();
 
         assertTrue(task.result().success());
-        assertFalse(task.isRunning());
+        assertTrue(task.isFinished());
     }
 
     @Test
@@ -459,9 +459,11 @@ class RunnableTaskTest {
 
         assertSame(task, returned);
         assertTrue(task.isRunning());
+        assertFalse(task.isFinished());
 
         controllerReference.get().success();
         task.await();
+        assertTrue(task.isFinished());
     }
 
     @Test

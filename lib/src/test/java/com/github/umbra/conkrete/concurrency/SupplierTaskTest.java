@@ -246,7 +246,7 @@ class SupplierTaskTest {
         assertEquals(1, executions.get());
         assertTrue(task.result().success());
         assertEquals(1, task.result().data());
-        assertFalse(task.isRunning());
+        assertTrue(task.isFinished());
     }
 
     @Test
@@ -260,6 +260,7 @@ class SupplierTaskTest {
         // running-status, and pre-completion result access are checked.
         assertTrue(action.waitUntilEntered());
         assertTrue(task.isRunning());
+        assertFalse(task.isFinished());
         assertFalse(task.isWaiting());
         assertEquals(Task.Status.RUNNING, task.status());
         assertTimeoutPreemptively(Duration.ofSeconds(1),
@@ -268,7 +269,7 @@ class SupplierTaskTest {
         action.release();
         task.await();
 
-        assertFalse(task.isRunning());
+        assertTrue(task.isFinished());
         assertTrue(task.result().success());
         assertEquals("released", task.result().data());
     }
@@ -408,7 +409,7 @@ class SupplierTaskTest {
 
         assertTrue(task.result().success());
         assertEquals("callback", task.result().data());
-        assertFalse(task.isRunning());
+        assertTrue(task.isFinished());
     }
 
     @Test
@@ -550,9 +551,11 @@ class SupplierTaskTest {
 
         assertSame(task, returned);
         assertTrue(task.isRunning());
+        assertFalse(task.isFinished());
 
         controllerReference.get().success("finished");
         task.await();
+        assertTrue(task.isFinished());
         assertEquals("finished", task.result().data());
     }
 

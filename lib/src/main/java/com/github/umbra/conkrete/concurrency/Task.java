@@ -11,12 +11,14 @@ import org.jspecify.annotations.Nullable;
 import com.github.umbra.conkrete.output.Result;
 import com.github.umbra.internal.LibraryExecutor;
 
+// TODO - Add an isFinished method
+
 /**
  * Base class of all Task classes in the concurrency API. It handles all the low-level logic of concurrency management and 
  * task/chain management. Most tasks are created via the factory methods on Task. But this class can be extended to create more 
  * complex tasks that need more logic. See documentation of public methods to see how to manipulate tasks and chaining. <br/> <br/>
  * 
- * Here is an example of how to extend the Task class for a complex task:
+ * Here is an example of how to extend the Task class for a custom task:
  * <pre>{@code
  * 
  * class CustomTask extends Task {
@@ -272,12 +274,20 @@ public class Task {
     public boolean isRunning(){ return status() == Status.RUNNING; }
 
     /**
-     * Returns whether or not the task (or task chain) is ready to be executed. If the task is running on another thread, it will still return false.
-     * If the task is in a task chain, it will return based on the status of the task chain. For example, say you start a task chain, 
-     * and you call this method on a reference to a task that's in the middle of the chain. It will still return false because the chain that the task 
-     * is attached to, is still running. Even if it hasn't made it to the middle task yet.
+     * Returns whether or not the task (or task chain) is ready to be executed. Meaning the task has been reset and it can be executed. 
+     * If the task is running on another thread, it will still return false. If the task is in a task chain, it will return based on the status of the 
+     * task chain. For example, say you start a task chain, and you call this method on a reference to a task that's in the middle of the chain. It will 
+     * still return false because the chain that the task is attached to, is still running. Even if it hasn't made it to the middle task yet.
      */
     public boolean isWaiting(){ return status() == Status.WAITING; }
+
+    /**
+     * Returns whether or not the task (or task chain) has finished running and is waiting to be reset/ran agan.  If the task is running on another thread, 
+     * it will still return false. If the task is in a task chain, it will return based on the status of the task chain. For example, say you start a task chain, 
+     * and while its running you call this method on a reference to a task that's in the middle of the chain. It will still return false because the chain that 
+     * the task is attached to, is still running. Even if it hasn't made it to the middle task yet.
+     */
+    public boolean isFinished(){ return status() == Status.FINISHED; }
 
     /**
      * Gets the current running status of task (or task chain). Denoting that the task or task chain is either running or waiting to be ran.
@@ -286,7 +296,11 @@ public class Task {
      * It will still return {@code RUNNING} because the chain that the task is attached to, is still running. Even if it hasn't made it to the middle task yet.
      * @return
      */
-    public Status status(){ return state.isRunning.get() ? Status.RUNNING : Status.WAITING; }
+    public Status status(){ 
+        if (state.isRunning.get()) return Status.RUNNING;
+        else if (latch.getCount() > 0) return Status.WAITING;
+        else return Status.FINISHED;
+    }
 
     /**
      * A getter that returns the produced result of the task after it has finished executing. An exception will be thrown if this is called before the
@@ -634,7 +648,9 @@ public class Task {
         /** Task is currently waiting to be ran and is not doing anything. */
         WAITING,
         /** The task (or task chain) is still running. */
-        RUNNING
+        RUNNING,
+        /** The task has finished running and is waiting to be reset/ran again. */
+        FINISHED
     }   
 
     // Used to manage the state and config of a task chain.

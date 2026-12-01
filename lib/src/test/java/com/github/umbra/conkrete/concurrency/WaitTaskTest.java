@@ -70,8 +70,7 @@ class WaitTaskTest {
         assertTrue(elapsedMillis >= 40);
         assertTrue(task.result().success());
         assertEquals(Result.Status.SUCCEEDED, task.result().status());
-        assertFalse(task.isRunning());
-        assertTrue(task.isWaiting());
+        assertTrue(task.isFinished());
     }
 
     @Test
@@ -90,7 +89,7 @@ class WaitTaskTest {
         task.runSync();
 
         assertTrue(task.result().success());
-        assertFalse(task.isRunning());
+        assertTrue(task.isFinished());
     }
 
     @Test
@@ -100,7 +99,7 @@ class WaitTaskTest {
         task.runSync();
 
         assertTrue(task.result().success());
-        assertFalse(task.isRunning());
+        assertTrue(task.isFinished());
     }
 
     // --- Asynchronous Execution ---
@@ -114,7 +113,7 @@ class WaitTaskTest {
 
         assertSame(task, returned);
         assertTrue(task.result().success());
-        assertFalse(task.isRunning());
+        assertTrue(task.isFinished());
     }
 
     @Test
@@ -124,12 +123,13 @@ class WaitTaskTest {
         task.runAsync();
 
         assertTrue(task.isRunning());
+        assertFalse(task.isFinished());
         assertFalse(task.isWaiting());
         assertEquals(Task.Status.RUNNING, task.status());
         assertThrows(IllegalStateException.class, task::result);
 
         task.await();
-        assertFalse(task.isRunning());
+        assertTrue(task.isFinished());
         assertTrue(task.result().success());
     }
 
@@ -142,8 +142,10 @@ class WaitTaskTest {
 
         assertSame(task, returned);
         assertTrue(task.isRunning());
+        assertFalse(task.isFinished());
 
         task.await();
+        assertTrue(task.isFinished());
         assertTrue(task.result().success());
     }
 
@@ -184,7 +186,7 @@ class WaitTaskTest {
         task.runSync();
 
         assertTrue(task.result().success());
-        assertFalse(task.isRunning());
+        assertTrue(task.isFinished());
     }
 
     @Test
@@ -195,7 +197,7 @@ class WaitTaskTest {
         task.runAsync().await();
 
         assertTrue(task.result().success());
-        assertFalse(task.isRunning());
+        assertTrue(task.isFinished());
     }
 
     @Test

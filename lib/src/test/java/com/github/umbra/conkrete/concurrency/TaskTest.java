@@ -154,8 +154,38 @@ class TaskTest {
 
         assertTrue(task.isWaiting());
         assertFalse(task.isRunning());
+        assertFalse(task.isFinished());
         assertEquals(Task.Status.WAITING, task.status());
         assertEquals(null, task.executor());
+    }
+
+    @Test
+    void isFinishedReflectsWaitingRunningAndFinishedStates() throws InterruptedException {
+        Task waitingTask = new Task();
+        BlockingTask runningTask = new BlockingTask();
+        CompletingTask finishedTask = new CompletingTask();
+
+        assertFalse(waitingTask.isFinished());
+
+        runningTask.runAsync();
+        assertTrue(runningTask.waitUntilEntered());
+        assertFalse(runningTask.isFinished());
+        runningTask.release();
+        runningTask.await();
+        assertTrue(runningTask.isFinished());
+
+        finishedTask.runSync();
+        assertTrue(finishedTask.isFinished());
+    }
+
+    @Test
+    void isFinishedIsTrueWhenTaskFails() {
+        CompletingTask task = new CompletingTask();
+
+        task.completeWithFailure(new IllegalArgumentException("failed"));
+
+        assertTrue(task.isFinished());
+        assertTrue(task.result().failed());
     }
 
     @Test
@@ -174,6 +204,7 @@ class TaskTest {
         task.invokeReset();
 
         assertTrue(task.isWaiting());
+        assertFalse(task.isFinished());
     }
 
     // --- Results ---
@@ -187,8 +218,7 @@ class TaskTest {
         assertSame(task, returned);
         assertTrue(task.result().success());
         assertEquals(Result.Status.SUCCEEDED, task.result().status());
-        assertFalse(task.isRunning());
-        assertTrue(task.isWaiting());
+        assertTrue(task.isFinished());
         assertEquals(1, task.executions.get());
     }
 
@@ -264,7 +294,7 @@ class TaskTest {
 
         assertSame(task, returned);
         assertTrue(task.result().success());
-        assertFalse(task.isRunning());
+        assertTrue(task.isFinished());
     }
 
     @Test
@@ -288,13 +318,14 @@ class TaskTest {
         // Waiting only proves the worker entered; release is withheld until running and result assertions finish.
         assertTrue(task.waitUntilEntered());
         assertTrue(task.isRunning());
+        assertFalse(task.isFinished());
         assertFalse(task.isWaiting());
         assertEquals(Task.Status.RUNNING, task.status());
         assertThrows(IllegalStateException.class, task::result);
 
         task.release();
         task.await();
-        assertFalse(task.isRunning());
+        assertTrue(task.isFinished());
     }
 
     @Test
@@ -348,9 +379,11 @@ class TaskTest {
 
         assertSame(task, returned);
         assertTrue(task.isRunning());
+        assertFalse(task.isFinished());
 
         task.release();
         task.await();
+        assertTrue(task.isFinished());
     }
 
     @Test
@@ -423,6 +456,7 @@ class TaskTest {
         task.await();
 
         assertFalse(task.isRunning());
+        assertTrue(task.isFinished());
         assertTrue(task.result().failed());
         assertInstanceOf(Task.TaskException.class, task.result().error());
         assertInstanceOf(
