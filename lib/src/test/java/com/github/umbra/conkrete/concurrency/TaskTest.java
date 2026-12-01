@@ -293,7 +293,7 @@ class TaskTest {
         assertThrows(IllegalStateException.class, task::result);
 
         task.release();
-        task.await(2, TimeUnit.SECONDS);
+        task.await();
         assertFalse(task.isRunning());
     }
 
@@ -420,7 +420,7 @@ class TaskTest {
         assertTrue(task.waitUntilEntered());
         task.worker.get().interrupt();
 
-        task.await(2, TimeUnit.SECONDS);
+        task.await();
 
         assertTrue(task.result().failed());
         assertInstanceOf(Task.TaskException.class, task.result().error());

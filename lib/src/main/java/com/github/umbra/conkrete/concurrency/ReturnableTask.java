@@ -18,5 +18,7 @@ public interface ReturnableTask<R>  {
      * }</pre>
      * @return A result instance holding the success, possible errors, and the produced data of the returnable task.
      */
-    public DataResult<R> result();
+    // public DataResult<R> result();
+
+    public R data();
 }

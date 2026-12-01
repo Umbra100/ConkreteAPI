@@ -79,6 +79,12 @@ public class SupplierTask<R> extends Task implements ReturnableTask<R> {
         );
     }
 
+    @Override
+    public R data() {
+        DataResult<R> result = this.result().require("Cannot get data from a failed task using data() method.");
+        return result.data();
+    }
+
     // Override was needed thanks to mis-matched return types during usage
     @Override
     public SupplierTask<R> await() throws TaskInterruptedException {
@@ -102,7 +108,8 @@ public class SupplierTask<R> extends Task implements ReturnableTask<R> {
      * }</pre>
      * @param <R> Return type of the supplier and output type of the task
      * @param action What action to wrap inside the task and run.
-     * @return A task instance that runs the action
+     * @retur A task instance that will now run the action
+     * @see Supplier
      */
     public static <R> SupplierTask<R> fromAction(Supplier<R> action){
         SupplierTask<R> task = new SupplierTask<R>(null);
@@ -129,6 +136,7 @@ public class SupplierTask<R> extends Task implements ReturnableTask<R> {
      * @param <R> Return type of the promise and output type of the task
      * @param promise What promise to wrap inside the task and run.
      * @return A task instance that runs the action
+     * @see Promise
      */
     public static <R> SupplierTask<R> fromPromise(Promise<R> promise){
         SupplierTask<R> task = new SupplierTask<R>(null);

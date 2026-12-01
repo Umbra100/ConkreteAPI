@@ -467,6 +467,12 @@ public class Task {
         try { run(); }
         catch (Exception err){ fail(err); }
 
+        // If the task thread is interrupted, fail the task.
+        if (Thread.currentThread().isInterrupted()) {
+            fail(new TaskInterruptedException(
+                "Task was unexpectedly interrupted before it could complete"));
+        }
+
         // If the code is finished, but the latch isn't triggered. That means a callback is being used by the implementor (presumably). Wait
         // for the callback to finish.
         try { 

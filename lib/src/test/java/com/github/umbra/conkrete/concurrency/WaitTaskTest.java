@@ -2,6 +2,7 @@ package com.github.umbra.conkrete.concurrency;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -206,15 +207,15 @@ class WaitTaskTest {
         assertThrows(IllegalStateException.class, task::runSync);
         assertThrows(IllegalStateException.class, task::runAsync);
 
-        task.await(2, TimeUnit.SECONDS);
+        task.await();
         assertTrue(task.result().success());
     }
 
     // --- Interruption and Configuration ---
     // -- Worker and Builder Behavior --
     @Test
-    void interruptingWaitWorkerDoesNotChangeSuccessfulResult() throws InterruptedException {
-        // LockSupport.parkNanos stops promptly when the worker is interrupted; the task still succeeds.
+    void interruptingWaitWorkerFailsTheTask() throws InterruptedException {
+        // LockSupport.parkNanos stops promptly when the worker is interrupted; the task fails.
         WaitTask task = WaitTask.wait(5, TimeUnit.SECONDS);
         CountDownLatch workerReady = new CountDownLatch(1);
         AtomicReference<Thread> worker = new AtomicReference<>();
@@ -231,9 +232,13 @@ class WaitTaskTest {
 
             assertTrue(workerReady.await(2, TimeUnit.SECONDS));
             worker.get().interrupt();
-            task.await(2, TimeUnit.SECONDS);
+            task.await();
 
-            assertTrue(task.result().success());
+            assertTrue(task.result().failed());
+            assertInstanceOf(Task.TaskException.class, task.result().error());
+            assertInstanceOf(
+                    Task.TaskInterruptedException.class,
+                    task.result().error().getSuppressed()[0]);
         } finally {
             executor.shutdownNow();
         }

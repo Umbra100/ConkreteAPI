@@ -17,6 +17,14 @@ public class WaitTask extends Task {
     protected void run() {
         // Parks the thread for the duration. It does not block the thread, only parks it.
         LockSupport.parkNanos(nanos);
+
+        // Special interuption handling for wait task.
+        if (Thread.currentThread().isInterrupted()) {
+            fail(new TaskInterruptedException(
+                "Wait task was unexpectedly interrupted before it could complete"));
+            return;
+        }
+        
         success();
     }
 
