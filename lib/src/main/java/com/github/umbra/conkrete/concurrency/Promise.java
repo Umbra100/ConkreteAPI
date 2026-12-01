@@ -72,6 +72,42 @@ public interface Promise<R> {
         public void fail(@NonNull Exception exception);
     }
 
+    public static interface SingleInputPromise<R, P1> extends Promise<R> {
+        void run(Controller<R> task, P1 input);
+
+        @Override
+        default void run(Controller<R> task) {
+            throw new UnsupportedOperationException("Cannot run an input promise with no input value");
+        }
+    }
+
+    public static interface DoubleInputPromise<R, P1, P2> extends Promise<R> {
+        void run(Controller<R> task, P1 input1, P2 input2);
+
+        @Override
+        default void run(Controller<R> task) {
+            throw new UnsupportedOperationException("Cannot run an input promise with no input value");
+        }
+    }
+
+    public static interface TripleInputPromise<R, P1, P2, P3> extends Promise<R> {
+        void run(Controller<R> task, P1 input1, P2 input2, P3 input3);
+
+        @Override
+        default void run(Controller<R> task) {
+            throw new UnsupportedOperationException("Cannot run an input promise with no input value");
+        }
+    }
+
+    public static interface QuadInputPromise<R, P1, P2, P3, P4> extends Promise<R> {
+        void run(Controller<R> task, P1 input1, P2 input2, P3 input3, P4 input4);
+
+        @Override
+        default void run(Controller<R> task) {
+            throw new UnsupportedOperationException("Cannot run an input promise with no input value");
+        }
+    }
+
     /** Simple exception class to differentiate promise exceptions from normal exceptions. */
     public static class PromiseException extends RuntimeException {
         public PromiseException(String message){ super(message); }
