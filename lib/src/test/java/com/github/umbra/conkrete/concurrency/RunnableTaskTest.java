@@ -189,7 +189,7 @@ class RunnableTaskTest {
         RunnableTask task = RunnableTask.fromAction(executions::incrementAndGet);
 
         Task returned = task.runAsync();
-        returned.await(2, TimeUnit.SECONDS);
+        returned.await();
 
         assertSame(task, returned);
         assertEquals(1, executions.get());
@@ -212,7 +212,7 @@ class RunnableTaskTest {
         assertThrows(IllegalStateException.class, task::result);
 
         action.release();
-        task.await(2, TimeUnit.SECONDS);
+        task.await();
         assertFalse(task.isRunning());
         assertTrue(task.result().success());
     }
@@ -234,7 +234,7 @@ class RunnableTaskTest {
             assertSame(executor, task.executor());
             assertTrue(action.threadName.get().startsWith("runnable-task-test-executor"));
             action.release();
-            task.await(2, TimeUnit.SECONDS);
+            task.await();
         } finally {
             executor.shutdownNow();
         }
@@ -348,13 +348,9 @@ class RunnableTaskTest {
 
         assertTrue(callbackReady.await(2, TimeUnit.SECONDS));
         controllerReference.get().success();
-        task.await(2, TimeUnit.SECONDS);
+        task.await();
 
         assertTrue(task.result().success());
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
-        while (task.isRunning() && System.nanoTime() < deadline) {
-            Thread.sleep(1);
-        }
         assertFalse(task.isRunning());
     }
 
@@ -373,7 +369,7 @@ class RunnableTaskTest {
 
         assertTrue(callbackReady.await(2, TimeUnit.SECONDS));
         controllerReference.get().fail(original);
-        task.await(2, TimeUnit.SECONDS);
+        task.await();
 
         assertTrue(task.result().failed());
         assertSame(original, task.result().error().getSuppressed()[0]);
@@ -398,12 +394,8 @@ class RunnableTaskTest {
         AtomicInteger executions = new AtomicInteger();
         RunnableTask task = RunnableTask.fromAction(executions::incrementAndGet);
 
-        task.runAsync().await(2, TimeUnit.SECONDS);
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
-        while (task.isRunning() && System.nanoTime() < deadline) {
-            Thread.sleep(1);
-        }
-        task.runAsync().await(2, TimeUnit.SECONDS);
+        task.runAsync().await();
+        task.runAsync().await();
 
         assertEquals(2, executions.get());
         assertTrue(task.result().success());
@@ -444,7 +436,7 @@ class RunnableTaskTest {
         assertThrows(IllegalStateException.class, task::runAsync);
 
         action.release();
-        task.await(2, TimeUnit.SECONDS);
+        task.await();
     }
 
     // --- Awaiting and Timeout ---
@@ -469,7 +461,7 @@ class RunnableTaskTest {
         assertTrue(task.isRunning());
 
         controllerReference.get().success();
-        task.await(2, TimeUnit.SECONDS);
+        task.await();
     }
 
     @Test
@@ -479,7 +471,7 @@ class RunnableTaskTest {
         task.runSync();
 
         assertSame(task, task.await());
-        assertSame(task, task.await(1, TimeUnit.SECONDS));
+        assertSame(task, task.await());
     }
 
     @Test
@@ -547,7 +539,7 @@ class RunnableTaskTest {
         assertTrue(awaitingThread.isInterrupted());
 
         controllerReference.get().success();
-        task.await(2, TimeUnit.SECONDS);
+        task.await();
     }
 
     // --- Configuration ---

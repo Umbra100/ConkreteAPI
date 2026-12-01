@@ -110,7 +110,7 @@ class WaitTaskTest {
         WaitTask task = WaitTask.wait(100, TimeUnit.MILLISECONDS);
 
         Task returned = task.runAsync();
-        returned.await(2, TimeUnit.SECONDS);
+        returned.await();
 
         assertSame(task, returned);
         assertTrue(task.result().success());
@@ -128,7 +128,7 @@ class WaitTaskTest {
         assertEquals(Task.Status.RUNNING, task.status());
         assertThrows(IllegalStateException.class, task::result);
 
-        task.await(2, TimeUnit.SECONDS);
+        task.await();
         assertFalse(task.isRunning());
         assertTrue(task.result().success());
     }
@@ -143,7 +143,7 @@ class WaitTaskTest {
         assertSame(task, returned);
         assertTrue(task.isRunning());
 
-        task.await(2, TimeUnit.SECONDS);
+        task.await();
         assertTrue(task.result().success());
     }
 
@@ -167,7 +167,7 @@ class WaitTaskTest {
             assertTrue(entered.await(2, TimeUnit.SECONDS));
             assertSame(executor, task.executor());
             assertTrue(threadName.get().startsWith("wait-task-test-executor"));
-            task.await(2, TimeUnit.SECONDS);
+            task.await();
             assertTrue(task.result().success());
         } finally {
             executor.shutdownNow();
@@ -191,8 +191,8 @@ class WaitTaskTest {
     void waitTaskCanRunMoreThanOnceAsynchronously() throws InterruptedException {
         WaitTask task = WaitTask.wait(10, TimeUnit.MILLISECONDS);
 
-        task.runAsync().await(2, TimeUnit.SECONDS);
-        task.runAsync().await(2, TimeUnit.SECONDS);
+        task.runAsync().await();
+        task.runAsync().await();
 
         assertTrue(task.result().success());
         assertFalse(task.isRunning());

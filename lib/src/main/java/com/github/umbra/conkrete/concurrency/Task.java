@@ -258,6 +258,7 @@ public class Task {
      * @param result Result instance to end the task with.
      */
     protected void finishResult(Result result){
+        guardIsRunningUpdate();
         this.result = result;
         latch.countDown();
     }
@@ -454,6 +455,13 @@ public class Task {
         return this;
     }
 
+    // Used to update the running status of the task chain before the latch is released for the tail task.
+    // Prevents a race condition for status checking
+    private void guardIsRunningUpdate(){
+        if (next == null && this == state.tailTask)
+            state.isRunning.set(false);
+    }
+
     // Used to guard any function calls for running the task
     private void guardRunningAction(){
         // If the task chain is already running, throw an exception
@@ -484,9 +492,8 @@ public class Task {
             fail( new TaskInterruptedException("Task was unexpectadely interrupted before it could complete") );     
         }
 
-        // If I am a leaf task...
         if (next == null){
-            if (this == state.tailTask) state.isRunning.set(false);
+            guardIsRunningUpdate();
             return;
         }
 
@@ -507,7 +514,8 @@ public class Task {
         Task current = this;
         
         while (current != null){
-            current.finishResult(result);
+            current.result = result;
+            current.latch.countDown();
             current = current != state.tailTask
                 ? current.next
                 : null;

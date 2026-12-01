@@ -3,13 +3,13 @@ package com.github.umbra.conkrete.concurrency;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
+import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -161,13 +161,27 @@ class SupplierTaskTest {
     }
 
     @Test
-    void actionCanReturnNullAndSuccessfulResultStillContainsNullData() {
+    void actionReturningNullFailsTheTask() {
         SupplierTask<String> task = SupplierTask.fromAction(() -> null);
 
         task.runSync();
 
+        assertTrue(task.result().failed());
+        assertInstanceOf(Task.TaskException.class, task.result().error());
+        assertInstanceOf(NullPointerException.class,
+                task.result().error().getSuppressed()[0]);
+        assertThrows(DataResult.EmptyDataResultException.class, task.result()::data);
+    }
+
+    @Test
+    void actionCanReturnOptionalEmptyAsSuccessfulData() {
+        SupplierTask<Optional<String>> task =
+                SupplierTask.fromAction(Optional::empty);
+
+        task.runSync();
+
         assertTrue(task.result().success());
-        assertNull(task.result().data());
+        assertEquals(Optional.empty(), task.result().data());
     }
 
     @Test
@@ -226,7 +240,7 @@ class SupplierTaskTest {
                 SupplierTask.fromAction(() -> executions.incrementAndGet());
 
         Task returned = task.runAsync();
-        returned.await(2, TimeUnit.SECONDS);
+        returned.await();
 
         assertSame(task, returned);
         assertEquals(1, executions.get());
@@ -252,7 +266,7 @@ class SupplierTaskTest {
                 () -> assertThrows(IllegalStateException.class, task::result));
 
         action.release();
-        task.await(2, TimeUnit.SECONDS);
+        task.await();
 
         assertFalse(task.isRunning());
         assertTrue(task.result().success());
@@ -275,7 +289,7 @@ class SupplierTaskTest {
             assertTrue(action.threadName.get().startsWith("supplier-task-test-executor"));
 
             action.release();
-            task.await(2, TimeUnit.SECONDS);
+            task.await();
             assertEquals("released", task.result().data());
         } finally {
             executor.shutdownNow();
@@ -297,14 +311,17 @@ class SupplierTaskTest {
     }
 
     @Test
-    void promiseCanCompleteSynchronouslyWithNullData() {
+    void promiseCompletingSynchronouslyWithNullFailsTheTask() {
         SupplierTask<String> task =
                 SupplierTask.fromPromise(controller -> controller.success(null));
 
         task.runSync();
 
-        assertTrue(task.result().success());
-        assertNull(task.result().data());
+        assertTrue(task.result().failed());
+        assertInstanceOf(Task.TaskException.class, task.result().error());
+        assertInstanceOf(NullPointerException.class,
+                task.result().error().getSuppressed()[0]);
+        assertThrows(DataResult.EmptyDataResultException.class, task.result()::data);
     }
 
     @Test
@@ -387,17 +404,34 @@ class SupplierTaskTest {
 
         assertTrue(callbackReady.await(2, TimeUnit.SECONDS));
         controllerReference.get().success("callback");
-        task.await(2, TimeUnit.SECONDS);
+        task.await();
 
         assertTrue(task.result().success());
         assertEquals("callback", task.result().data());
-        // Controller success() counts down the latch before Task has set its running
-        // state to false, so poll briefly for the final status transition.
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
-        while (task.isRunning() && System.nanoTime() < deadline) {
-            Thread.onSpinWait();
-        }
         assertFalse(task.isRunning());
+    }
+
+    @Test
+    void callbackCompletingWithNullFailsTheTask() throws InterruptedException {
+        CountDownLatch callbackReady = new CountDownLatch(1);
+        AtomicReference<Promise.Controller<String>> controllerReference =
+                new AtomicReference<>();
+        SupplierTask<String> task = SupplierTask.fromPromise(controller -> {
+            controllerReference.set(controller);
+            callbackReady.countDown();
+        });
+
+        task.runAsync();
+
+        assertTrue(callbackReady.await(2, TimeUnit.SECONDS));
+        controllerReference.get().success(null);
+        task.await();
+
+        assertTrue(task.result().failed());
+        assertInstanceOf(Task.TaskException.class, task.result().error());
+        assertInstanceOf(NullPointerException.class,
+                task.result().error().getSuppressed()[0]);
+        assertThrows(DataResult.EmptyDataResultException.class, task.result()::data);
     }
 
     @Test
@@ -415,7 +449,7 @@ class SupplierTaskTest {
 
         assertTrue(callbackReady.await(2, TimeUnit.SECONDS));
         controllerReference.get().fail(original);
-        task.await(2, TimeUnit.SECONDS);
+        task.await();
 
         assertTrue(task.result().failed());
         assertSame(original, task.result().error().getSuppressed()[0]);
@@ -447,8 +481,8 @@ class SupplierTaskTest {
 
         // Wait for the first execution to finish before starting the second; starting
         // while running would exercise the overlap guard instead of repeat execution.
-        task.runAsync().await(2, TimeUnit.SECONDS);
-        task.runAsync().await(2, TimeUnit.SECONDS);
+        task.runAsync().await();
+        task.runAsync().await();
 
         assertEquals(2, executions.get());
         assertEquals(2, task.result().data());
@@ -492,7 +526,7 @@ class SupplierTaskTest {
         assertThrows(IllegalStateException.class, task::runAsync);
 
         action.release();
-        task.await(2, TimeUnit.SECONDS);
+        task.await();
     }
 
     // --- Awaiting and Timeout ---
@@ -518,7 +552,7 @@ class SupplierTaskTest {
         assertTrue(task.isRunning());
 
         controllerReference.get().success("finished");
-        task.await(2, TimeUnit.SECONDS);
+        task.await();
         assertEquals("finished", task.result().data());
     }
 
@@ -529,7 +563,7 @@ class SupplierTaskTest {
         task.runSync();
 
         assertSame(task, task.await());
-        assertSame(task, task.await(1, TimeUnit.SECONDS));
+        assertSame(task, task.await());
         assertEquals(7, task.result().data());
     }
 
@@ -601,7 +635,7 @@ class SupplierTaskTest {
         assertTrue(awaitingThread.isInterrupted());
 
         controllerReference.get().success("finished");
-        task.await(2, TimeUnit.SECONDS);
+        task.await();
     }
 
     @Test
@@ -633,7 +667,7 @@ class SupplierTaskTest {
             assertTrue(workerReady.await(2, TimeUnit.SECONDS));
             assertTrue(promiseEntered.await(2, TimeUnit.SECONDS));
             worker.get().interrupt();
-            task.await(2, TimeUnit.SECONDS);
+            task.await();
 
             assertTrue(task.result().failed());
             assertInstanceOf(Task.TaskException.class, task.result().error());

@@ -3,11 +3,7 @@ package com.github.umbra.conkrete.concurrency;
 import java.util.Objects;
 import java.util.function.Supplier;
 
-import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
-
-import com.github.umbra.conkrete.output.DataResult;
-import com.github.umbra.internal.ResultMappingsUtil;
 
 /**
  * Built-in task that allows you to run code without creating a dedicated task class. {@link SupplierTask} is designed for code that
@@ -50,11 +46,9 @@ import com.github.umbra.internal.ResultMappingsUtil;
  * @param <R> Data type for the output data of the task (basically the return type).
  */
 @org.jspecify.annotations.NullMarked
-public class SupplierTask<R> extends Task implements ReturnableTask<R> {
+public class SupplierTask<R> extends ReturnableTask<R> {
     /** Promise to run inside the task */
     private @Nullable Promise<R> promise = null;
-    /** Reference to data that is returned from execution */
-    private @Nullable R data = null;
 
     // Accepts injected state instances for chaining
     SupplierTask(@Nullable State state){
@@ -67,29 +61,6 @@ public class SupplierTask<R> extends Task implements ReturnableTask<R> {
         Objects.requireNonNull(promise, "Tried to execute SupplierTask with a null Promise");
         SupplierController<R> controller = new SupplierController<R>(this);
         promise.run(controller);
-    }
-
-    // Override was needed to convert the regular Result instance to a DataResult
-    @Override
-    @SuppressWarnings("null")
-    public @NonNull DataResult<R> result() throws IllegalStateException {
-        return ResultMappingsUtil.resultToDataResult(
-            super.result(),
-            data
-        );
-    }
-
-    @Override
-    public R data() {
-        DataResult<R> result = this.result().require("Cannot get data from a failed task using data() method.");
-        return result.data();
-    }
-
-    // Override was needed thanks to mis-matched return types during usage
-    @Override
-    public SupplierTask<R> await() throws TaskInterruptedException {
-        super.await();
-        return this;
     }
 
 
@@ -162,13 +133,11 @@ public class SupplierTask<R> extends Task implements ReturnableTask<R> {
 
         @Override
         public void success(R returnValue) {
-            task.data = returnValue;
-            task.success();
+            task.success(returnValue);
         }
 
         @Override
         public void fail(Exception exception) {
-            task.data = null;
             task.fail(exception);
         }
     }

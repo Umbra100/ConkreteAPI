@@ -7,7 +7,6 @@ import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
 import com.github.umbra.conkrete.concurrency.Promise.SingleInputPromise;
-import com.github.umbra.conkrete.output.Result;
 
 // TODO - Perform smoke tests and fix potential bugs
 // TODO - Add unit tests
@@ -122,21 +121,20 @@ public class ConsumerTask<P> extends Task implements ParamaterizedTask.SingleInp
 
     @Override
     @SuppressWarnings("null")
-    public <T extends Task & ReturnableTask<P>> SingleInputTask<P> useFirst(T task) {
+    public <T extends ReturnableTask<P>> SingleInputTask<P> useFirst(T task) {
         if (hasInputBeenSet) throw new IllegalStateException("Input for consumer task has already been set. Cannot be set to another value.");
 
         inputPromise = t -> {
-            Result result = task.await().result();
+            task.await();
+            var result = task.result();
 
             if (result.failed())
                 t.fail(new TaskException("Cannot use data from a failed task in ConsumerTask"));
-
-            P data = task.data();
             
-            if (data == null)
+            if (result.check(d -> d != null).failed())
                 t.fail(new TaskException("Input data for ConsumeTask cannot be a null value"));
             
-            t.success(data);
+            t.success(result.data());
         };
         hasInputBeenSet = true;
         return this;

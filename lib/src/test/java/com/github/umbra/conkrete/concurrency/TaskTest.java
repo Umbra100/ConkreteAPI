@@ -260,7 +260,7 @@ class TaskTest {
 
         Task returned = task.runAsync();
 
-        returned.await(2, TimeUnit.SECONDS);
+        returned.await();
 
         assertSame(task, returned);
         assertTrue(task.result().success());
@@ -271,8 +271,8 @@ class TaskTest {
     void runAsyncResetsBeforeASecondExecution() throws InterruptedException {
         CompletingTask task = new CompletingTask();
 
-        task.runAsync().await(2, TimeUnit.SECONDS);
-        task.runAsync().await(2, TimeUnit.SECONDS);
+        task.runAsync().await();
+        task.runAsync().await();
 
         assertEquals(2, task.executions.get());
         assertEquals(1, task.resets.get());
@@ -313,7 +313,7 @@ class TaskTest {
             assertSame(executor, task.executor());
             assertTrue(task.threadName.get().startsWith("task-test-executor"));
             task.release();
-            task.await(2, TimeUnit.SECONDS);
+            task.await();
         } finally {
             executor.shutdownNow();
         }
@@ -331,7 +331,7 @@ class TaskTest {
         assertThrows(IllegalStateException.class, task::runAsync);
 
         task.release();
-        task.await(2, TimeUnit.SECONDS);
+        task.await();
     }
 
     // --- Awaiting ---
@@ -350,7 +350,7 @@ class TaskTest {
         assertTrue(task.isRunning());
 
         task.release();
-        task.await(2, TimeUnit.SECONDS);
+        task.await();
     }
 
     @Test
@@ -379,7 +379,7 @@ class TaskTest {
         assertTrue(awaitingThread.isInterrupted());
 
         task.release();
-        task.await(2, TimeUnit.SECONDS);
+        task.await();
     }
 
     @Test
@@ -407,7 +407,7 @@ class TaskTest {
         assertTrue(awaitingThread.isInterrupted());
 
         task.release();
-        task.await(2, TimeUnit.SECONDS);
+        task.await();
     }
 
     @Test
@@ -422,6 +422,7 @@ class TaskTest {
 
         task.await();
 
+        assertFalse(task.isRunning());
         assertTrue(task.result().failed());
         assertInstanceOf(Task.TaskException.class, task.result().error());
         assertInstanceOf(
@@ -529,7 +530,7 @@ class TaskTest {
         task.runSync();
 
         assertSame(task, task.await());
-        assertSame(task, task.await(1, TimeUnit.SECONDS));
+        assertSame(task, task.await());
     }
 
     @Test
