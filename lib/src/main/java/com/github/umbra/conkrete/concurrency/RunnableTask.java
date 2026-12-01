@@ -110,7 +110,7 @@ public class RunnableTask extends Task {
      * }</pre>
      * @param promise Promise to execute in the task
      * @return A task instance that runs the promise
-     * @see Runnable
+     * @see Promise
      */
     public static RunnableTask fromPromise(Promise<Void> promise){
         RunnableTask task = new RunnableTask(null);
