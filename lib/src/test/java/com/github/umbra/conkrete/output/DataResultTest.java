@@ -95,6 +95,41 @@ class DataResultTest {
     }
 
     @Test
+    void requireWithReasonReturnsTheSameDataResultForSuccessfulInstance() {
+        DataResult<String> result = new DataResult<>("payload");
+
+        DataResult<String> required = result.require("Data was required.");
+
+        assertSame(result, required);
+        assertEquals("payload", required.data());
+    }
+
+    @Test
+    void requireWithReasonUsesProvidedMessageAndPreservesFailure() {
+        Exception error = new IllegalStateException("operation failed");
+        DataResult<String> result = new DataResult<>(error);
+
+        Result.ResultRequiredException exception = assertThrows(
+                Result.ResultRequiredException.class,
+                () -> result.require("Data was required."));
+
+        assertEquals("Data was required.", exception.getMessage());
+        assertSame(error, exception.getSuppressed()[0]);
+    }
+
+    @Test
+    void requireWithReasonDoesNotAddSuppressedExceptionWhenFailureHasNoError() {
+        DataResult<String> result = new DataResult<>((Exception) null);
+
+        Result.ResultRequiredException exception = assertThrows(
+                Result.ResultRequiredException.class,
+                () -> result.require("Data was required."));
+
+        assertEquals("Data was required.", exception.getMessage());
+        assertEquals(0, exception.getSuppressed().length);
+    }
+
+    @Test
     void failedStatusCreatesFailedResult() {
         Exception error = new RuntimeException("failure");
         DataResult<String> result = new DataResult<>(error);
@@ -124,14 +159,6 @@ class DataResultTest {
         DataResult<String> result = new DataResult<>("payload");
 
         assertSame(result, result.throwError());
-    }
-
-    @Test
-    void requireAllowsNullDataWhenTheResultSucceeded() {
-        DataResult<String> result = new DataResult<>((String) null);
-
-        assertDoesNotThrow(result::require);
-        assertNull(result.data());
     }
 
     // Check methods

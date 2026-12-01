@@ -122,6 +122,13 @@ public class DataResult<T> extends Result {
     public DataResult<T> require() throws ResultRequiredException {
         return (DataResult<T>) super.require();
     }
+
+    // Overriden method to adjust the return type.
+    @Override
+    @SuppressWarnings("unchecked")
+    public DataResult<T> require(String reason) throws ResultRequiredException {
+        return (DataResult<T>) super.require(reason);
+    }
     
     /**
      * Checks the stored data inside every result object with whatever handler the caller provides. It let's you add extra checks to

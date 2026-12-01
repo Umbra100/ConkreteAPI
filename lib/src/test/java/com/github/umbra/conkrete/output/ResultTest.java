@@ -136,6 +136,38 @@ class ResultTest {
     }
 
     @Test
+    void requireWithReasonReturnsTheSameResultForSuccessfulInstance() {
+        Result result = new Result(Result.Status.SUCCEEDED);
+
+        assertSame(result, result.require("A result was required."));
+    }
+
+    @Test
+    void requireWithReasonUsesProvidedMessageAndPreservesFailure() {
+        Exception error = new IllegalStateException("operation failed");
+        Result result = new Result(error);
+
+        Result.ResultRequiredException exception = assertThrows(
+                Result.ResultRequiredException.class,
+                () -> result.require("A result was required."));
+
+        assertEquals("A result was required.", exception.getMessage());
+        assertSame(error, exception.getSuppressed()[0]);
+    }
+
+    @Test
+    void requireWithReasonDoesNotAddSuppressedExceptionWhenFailureHasNoError() {
+        Result result = new Result(Result.Status.FAILED);
+
+        Result.ResultRequiredException exception = assertThrows(
+                Result.ResultRequiredException.class,
+                () -> result.require("A result was required."));
+
+        assertEquals("A result was required.", exception.getMessage());
+        assertEquals(0, exception.getSuppressed().length);
+    }
+
+    @Test
     void failedStatusCreatesFailedResult() {
         Result result = new Result(Result.Status.FAILED);
 

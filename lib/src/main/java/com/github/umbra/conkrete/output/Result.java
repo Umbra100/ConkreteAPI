@@ -120,6 +120,23 @@ public class Result {
         throw parent;
     }
 
+    /**
+     * A simple function that throws an exception if the result object fails or contains an exception. Basically this method is a good way to say "If this operation fails, 
+     * I don't want to continue". You can input an error message if you want to be more specific with why the result was required. You can also catch the exception like 
+     * normal if you have a special protocol for handling errors. If you want to require success on multiple result objects, check the static method inside {@link Result}
+     * @param reason What to say in the exception message. For example, "A username is was required but was not given"
+     * @return The same result object that this method was called on. Instance is unchanged from the operation.
+     * @throws ResultRequiredException The exception will contain the exception of the failed result with the provided message.
+     */
+    public Result require(String reason) throws ResultRequiredException {
+        if (success) return this;
+
+        ResultRequiredException parent = new ResultRequiredException(reason);
+        if (error != null) parent.addSuppressed(error);
+
+        throw parent;
+    }
+
 
 
     /**
